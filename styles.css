@@ -256,3 +256,18 @@ input[type=range]{width:100%;accent-color:var(--brown)}
   .menu-order-item{gap:10px}
   .step{min-width:calc(50% - 6px)}
 }
+
+/* Placeholder foto view meja (belum ada foto asli dari coffee shop) */
+.photo-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 14px,var(--soft2) 14px,var(--soft2) 28px);
+  color:var(--brown);text-align:center}
+.photo-placeholder .ph-mark{font-size:3.2rem;font-weight:800;line-height:1;opacity:.55}
+.photo-placeholder .ph-text{font-size:.85rem;font-weight:600;color:var(--muted)}
+.gallery-placeholder{width:100%;height:420px}
+.view-placeholder{width:100%;height:300px}
+.view-card .view-img.photo-placeholder{height:130px}
+.view-card .view-img .ph-mark{font-size:2.2rem}
+.mini-placeholder{width:110px;height:82px;border-radius:12px;flex-shrink:0}
+.mini-placeholder .ph-mark{font-size:2rem}
+@media (max-width:860px){.gallery-placeholder{height:300px}}
+@media (max-width:560px){.view-placeholder{height:220px}}

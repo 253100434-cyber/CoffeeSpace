@@ -394,8 +394,7 @@ function viewDetail(id){
   const fav = favorites.includes(s.id);
   const slides = [
     {img:s.img, label:"Tampak depan", pos:"50% 50%", filter:"none"},
-    {img:s.img, label:"Suasana coffee shop", pos:"20% 40%", filter:"brightness(1.05)"},
-    {img:s.img, label:"Sudut favorit", pos:"80% 60%", filter:"sepia(.2) saturate(1.1)"},
+    ...["A1","A3","B1","A2","B4","A4","B3"].map(tn=>({placeholder:true, label:"Meja "+tn+" · "+viewOf(tn).title})),
   ];
   app.innerHTML = `<div class="wrap">
     <a class="back" href="#/beranda">← Detail coffee shop</a>
@@ -403,7 +402,9 @@ function viewDetail(id){
       <div>
         <div class="gallery" id="detailGallery" aria-label="Galeri foto ${esc(s.name)}">
           <div class="gallery-track" id="galleryTrack">
-            ${slides.map((sl,i)=>`<figure class="gallery-slide"><img src="${sl.img}" alt="${esc(sl.label)} — ${esc(s.name)}" draggable="false" style="object-position:${sl.pos};filter:${sl.filter}"><figcaption class="gallery-cap">${esc(sl.label)}</figcaption></figure>`).join("")}
+            ${slides.map(sl=>`<figure class="gallery-slide">${sl.placeholder
+              ? `<div class="photo-placeholder gallery-placeholder"><span class="ph-mark">?</span><span class="ph-text">Foto view menyusul</span></div>`
+              : `<img src="${sl.img}" alt="${esc(sl.label)} — ${esc(s.name)}" draggable="false" style="object-position:${sl.pos};filter:${sl.filter}">`}<figcaption class="gallery-cap">${esc(sl.label)}</figcaption></figure>`).join("")}
           </div>
           <button class="gallery-btn prev" id="galleryPrev" type="button" aria-label="Foto sebelumnya">‹</button>
           <button class="gallery-btn next" id="galleryNext" type="button" aria-label="Foto berikutnya">›</button>
@@ -418,10 +419,11 @@ function viewDetail(id){
             <div class="muted small">${esc(m[1])}</div></div><span class="price">${rupiah(m[2])}</span></div>`).join("")}
           <p class="muted small">Harga contoh untuk preview — makanan &amp; minuman bisa kamu pesan sekalian saat booking meja.</p>
           <h3 style="margin-top:22px">👀 View dari meja-meja kami</h3>
-          <p class="muted small">Pilih meja dengan view favoritmu saat booking. Foto view tiap meja menyusul.</p>
+          <p class="muted small">Foto view tiap meja menyusul — sementara ditandai tanda tanya dulu.</p>
           <div class="view-gallery">
             ${["A3","A1","B4"].map(tn=>{ const v=viewOf(tn); return `
             <a class="view-card" href="#/pilih-meja/${s.id}" data-view-table="${tn}">
+              <span class="view-img photo-placeholder"><span class="ph-mark">?</span><span class="ph-text">Foto view menyusul</span></span>
               <span class="view-cap"><strong>Meja ${tn} · ${esc(v.title)}</strong>
               <span class="muted small">${esc(v.desc)}</span>
               <span class="view-cta">Pilih meja ini →</span></span>
@@ -534,7 +536,8 @@ function viewPilihMeja(id){
       </div>
     </div>
     <section class="view-panel" aria-label="Pratinjau view meja ${preview[0]}">
-      <div class="view-photo" style="min-height:56px;background:var(--soft)">
+      <div class="view-photo">
+        <div class="photo-placeholder view-placeholder"><span class="ph-mark">?</span><span class="ph-text">Foto view dari meja ini menyusul</span></div>
         <span class="view-badge">👀 View dari Meja ${preview[0]}</span>
         <span class="view-badge view-badge-right">${previewAvail ? (previewSelected ? "✓ Meja terpilih" : "Tersedia") : "Penuh"}</span>
       </div>
@@ -659,6 +662,7 @@ function viewKonfirmasi(id){
       <div class="summary-row"><span>👥 Pengunjung</span><strong>${draft.guests} orang</strong></div>
       <div class="summary-row"><span>🪑 Meja</span><strong>${table[0]} · ${draft.area==="dalam"?"Dalam ruang":"Luar ruang"} · ${esc(table[1])}</strong></div>
       <div class="view-mini">
+        <div class="photo-placeholder mini-placeholder"><span class="ph-mark">?</span></div>
         <div><strong>👀 ${esc(v.title)}</strong>
           <div class="muted small">${esc(v.desc)}</div>
           <a href="#/pilih-meja/${s.id}" style="color:var(--brown);font-weight:600;font-size:.9rem">Ganti meja / lihat view lain ›</a></div>
