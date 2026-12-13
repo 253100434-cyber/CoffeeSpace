@@ -157,6 +157,7 @@ const sb = (SB_CFG.url && SB_CFG.anonKey && window.supabase)
 function sbUser(u){
   if(!u) return null;
   const m = u.user_metadata || {};
+  if(Array.isArray(m.favorites)){ favorites = m.favorites; store.set("favorites", favorites); }
   return { id:u.id, name:m.name || (u.email||"").split("@")[0], email:u.email || "", phone:m.phone || "" };
 }
 function bookingToRow(b){
@@ -506,6 +507,7 @@ function viewDetail(id){
   $("#favBtn").addEventListener("click", () => {
     favorites = fav ? favorites.filter(f=>f!==s.id) : [...favorites, s.id];
     store.set("favorites", favorites);
+    if(sb && user) sb.auth.updateUser({ data:{ favorites } });
     toast(fav ? "Dihapus dari favorit" : "Disimpan ke favorit ♥");
     viewDetail(id);
   });
@@ -1045,11 +1047,11 @@ function viewProfil(){
       </div>
     </div>
     <div class="menu-list" style="margin-top:18px">
-      <a href="#/profil"><span>👤 Data pribadi</span><span class="muted">›</span></a>
-      <a href="#/pencarian"><span>♥ Coffee shop favorit</span><span class="count-badge">${favorites.length}</span></a>
-      <a href="#/notifikasi"><span>🔔 Notifikasi</span><span class="count-badge">2</span></a>
-      <a href="#/profil"><span>？ Pusat bantuan</span><span class="muted">›</span></a>
-      <a href="#/profil"><span>ℹ Tentang CoffeeSpace</span><span class="muted">›</span></a>
+      <a href="#/data-pribadi"><span>👤 Data pribadi</span><span class="muted">›</span></a>
+      <a href="#/favorit"><span>♥ Coffee shop favorit</span><span class="count-badge">${favorites.length}</span></a>
+      <a href="#/notifikasi"><span>🔔 Notifikasi</span>${unreadNotifCount() ? `<span class="count-badge">${unreadNotifCount()}</span>` : `<span class="muted">›</span>`}</a>
+      <a href="#/bantuan"><span>？ Pusat bantuan</span><span class="muted">›</span></a>
+      <a href="#/tentang"><span>ℹ Tentang CoffeeSpace</span><span class="muted">›</span></a>
       ${user
         ? `<button type="button" id="logoutBtn"><span style="color:var(--terra);font-weight:600">Keluar dari akun</span><span class="muted">›</span></button>`
         : `<a href="#/masuk"><span style="color:var(--brown);font-weight:600">Masuk / daftar akun</span><span class="muted">›</span></a>`}
@@ -1064,24 +1066,157 @@ function viewProfil(){
   });
 }
 
-function viewNotifikasi(){
-  if(!user){ viewBelumMasuk("Notifikasi"); return; }
-  const items = [
-    ["🎟","Booking terkonfirmasi","Mejamu sudah kami simpan. Tunjukkan ID booking saat tiba.","Baru saja"],
-    ["☕","Ada meja kosong di dekatmu","Kohi Coffee House & Space punya 6 meja tersedia sore ini.","1 jam lalu"],
-    ["⭐","Ulasanmu membantu","Terima kasih sudah berkunjung ke Omah Kopi Bantul.","Kemarin"],
+
+/* ---------- menu profil: data pribadi, favorit, bantuan, tentang ---------- */
+function notifItems(){
+  const items = bookings.slice(0,8).map(b => {
+    const s = shopById(b.shopId);
+    if(b.status === "dibatalkan")
+      return { id:"batal-"+b.code, icon:"✖️", title:"Booking dibatalkan",
+        text:`Booking ${b.code} di ${s.name} (Meja ${b.table}) sudah dibatalkan.`, href:"#/riwayat" };
+    return { id:"booking-"+b.code, icon:"🎟", title:"Booking terkonfirmasi",
+      text:`Meja ${b.table} di ${s.name}, ${b.dateISO} pukul ${b.time}. Tunjukkan kode ${b.code} saat tiba.`,
+      href:"#/booking" };
+  });
+  items.push({ id:"selamat-datang", icon:"☕", title:"Selamat datang di CoffeeSpace",
+    text:"Temukan coffee shop di Yogyakarta, lihat view mejanya, lalu booking sebelum berangkat.",
+    href:"#/beranda" });
+  return items;
+}
+function unreadNotifCount(){
+  if(!user) return 0;
+  const read = store.get("notifRead", []);
+  return notifItems().filter(n => !read.includes(n.id)).length;
+}
+function viewDataPribadi(){
+  if(!user){ viewBelumMasuk("Data pribadi"); return; }
+  app.innerHTML = `<div class="narrow">
+    <a class="back" href="#/profil">← Profil saya</a>
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Data pribadi</h1>
+    <div class="panel">
+      <form id="profileForm">
+        <div class="error" id="authError"></div>
+        <div class="field"><label for="pfName">Nama lengkap</label>
+          <input id="pfName" required value="${esc(user.name)}" autocomplete="name"></div>
+        <div class="field"><label for="pfEmail">Email</label>
+          <input id="pfEmail" type="email" value="${esc(user.email)}" disabled>
+          <p class="muted small" style="margin:6px 0 0">Email dipakai untuk masuk dan tidak bisa diganti di sini.</p></div>
+        <div class="field"><label for="pfPhone">Nomor HP / WhatsApp</label>
+          <input id="pfPhone" type="tel" value="${esc(user.phone || "")}" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="pfSave">Simpan perubahan</button>
+      </form>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <h2 style="font-size:1.15rem;margin-bottom:6px">Kata sandi</h2>
+      <p class="muted" style="margin:0 0 14px">Ganti kata sandi akunmu secara berkala supaya aman.</p>
+      <a class="btn btn-ghost btn-block" href="#/reset-baru">Ganti kata sandi</a>
+    </div>
+  </div>`;
+  $("#profileForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#pfName").value.trim(), phone = $("#pfPhone").value.trim();
+    const btn = $("#pfSave"); btn.disabled = true; btn.textContent = "Menyimpan…";
+    if(sb){
+      const { data, error } = await sb.auth.updateUser({ data:{ name, phone, favorites } });
+      if(error){
+        const err = $("#authError"); err.textContent = error.message; err.classList.add("show");
+        btn.disabled = false; btn.textContent = "Simpan perubahan"; return;
+      }
+      user = sbUser(data.user);
+    } else {
+      user = { ...user, name, phone };
+    }
+    store.set("user", user); syncAuth();
+    toast("Data pribadi tersimpan ✅");
+    location.hash = "#/profil";
+  });
+}
+function viewFavorit(){
+  if(!user){ viewBelumMasuk("Coffee shop favorit"); return; }
+  const list = favorites.map(id => SHOPS.find(s => s.id === id)).filter(Boolean);
+  app.innerHTML = `<div class="wrap">
+    <a class="back" href="#/profil">← Profil saya</a>
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:6px">Coffee shop favorit</h1>
+    <p class="muted" style="margin:0 0 20px">${list.length ? list.length + " coffee shop tersimpan di akunmu." : "Belum ada yang tersimpan."}</p>
+    ${list.length
+      ? `<div class="grid">${list.map(s => shopCard(s)).join("")}</div>`
+      : `<div class="empty"><h3>Belum ada favorit</h3>
+           <p>Buka halaman coffee shop lalu ketuk tombol hati ♡ untuk menyimpannya di sini.</p>
+           <a class="btn btn-primary" style="margin-top:14px" href="#/pencarian">Cari coffee shop</a></div>`}
+  </div>`;
+}
+function viewBantuan(){
+  const faqs = [
+    ["Bagaimana cara booking meja?",
+     "Pilih coffee shop di Beranda, buka detailnya, ketuk Cek ketersediaan meja, pilih tanggal, jam, dan meja sambil melihat view-nya. Setelah itu kamu bisa sekalian pesan makanan & minuman, lalu lanjut ke konfirmasi dan pembayaran."],
+    ["Apakah harus bayar dulu?",
+     "Ada deposit booking meja Rp10.000 ditambah pesanan menu dan PB1 10% dari menu. Kamu bisa memilih QRIS, e-wallet, virtual account, kartu, atau bayar di tempat saat tiba."],
+    ["Bagaimana cara membatalkan booking?",
+     "Buka menu Booking saya, pilih booking yang mau dibatalkan, lalu ketuk Batalkan booking. Booking yang dibatalkan akan pindah ke Riwayat."],
+    ["Kenapa akun saya berbeda di HP dan laptop?",
+     "Pastikan kamu masuk dengan email dan kata sandi yang sama. Akun dan booking tersimpan di database, jadi seharusnya sama di semua perangkat. Kalau belum masuk, halaman Profil dan Booking saya akan meminta kamu masuk dulu."],
+    ["Foto view meja kok masih tanda tanya?",
+     "Foto asli dari coffee shop-nya masih menyusul. Untuk sementara view meja ditampilkan sebagai placeholder, tapi keterangan view tiap meja sudah bisa dibaca."],
+    ["Lupa kata sandi, bagaimana?",
+     "Di halaman Masuk, ketuk Lupa kata sandi, masukkan email akunmu, lalu buka tautan reset yang dikirim ke email itu untuk membuat kata sandi baru."],
   ];
   app.innerHTML = `<div class="narrow">
-    <a class="back" href="#/beranda">← Beranda</a>
-    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Notifikasi</h1>
-    <div class="stack">${items.map(n=>`
-      <div class="notif"><div class="nicon">${n[0]}</div>
-        <div style="flex:1"><strong>${n[1]}</strong><p class="muted" style="margin:3px 0">${n[2]}</p>
-        <span class="muted small">${n[3]}</span></div></div>`).join("")}
+    <a class="back" href="#/profil">← Profil saya</a>
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Pusat bantuan</h1>
+    <div class="stack">${faqs.map(f => `
+      <details class="panel" style="padding:17px 20px">
+        <summary style="font-weight:700;cursor:pointer">${f[0]}</summary>
+        <p class="muted" style="margin:10px 0 0">${f[1]}</p>
+      </details>`).join("")}
+    </div>
+    <div class="panel" style="margin-top:18px;text-align:center">
+      <h2 style="font-size:1.15rem;margin-bottom:6px">Masih butuh bantuan?</h2>
+      <p class="muted" style="margin:0 0 14px">Kirim pertanyaanmu lewat email, kami balas secepatnya.</p>
+      <a class="btn btn-primary btn-block" href="mailto:halo@coffeespace.id?subject=Bantuan%20CoffeeSpace">✉️ Email ke halo@coffeespace.id</a>
+    </div>
+  </div>`;
+}
+function viewTentang(){
+  app.innerHTML = `<div class="narrow">
+    <a class="back" href="#/profil">← Profil saya</a>
+    <div class="success-hero">
+      <div class="success-icon">☕</div>
+      <h1 style="font-size:2rem;letter-spacing:-.02em">Tentang CoffeeSpace</h1>
+      <p class="muted">Ruang untuk kopi dan cerita.</p>
+    </div>
+    <div class="panel">
+      <p style="margin-top:0">CoffeeSpace membantu kamu menemukan coffee shop di Yogyakarta,
+      melihat <strong>view dari meja</strong> sebelum datang, memesan makanan &amp; minuman sekalian,
+      dan mengamankan sudut favoritmu lewat booking online.</p>
+      <div class="summary-row"><span>Wilayah</span><strong>Bantul &amp; Yogyakarta</strong></div>
+      <div class="summary-row"><span>Coffee shop terdaftar</span><strong>${SHOPS.length} tempat</strong></div>
+      <div class="summary-row"><span>Versi aplikasi</span><strong>CoffeeSpace 1.0</strong></div>
+    </div>
+    <div style="display:grid;gap:10px;margin-top:18px">
+      <a class="btn btn-primary btn-block" href="#/beranda">Mulai jelajahi coffee shop</a>
+      <a class="btn btn-ghost btn-block" href="#/bantuan">Pusat bantuan</a>
     </div>
   </div>`;
 }
 
+function viewNotifikasi(){
+  if(!user){ viewBelumMasuk("Notifikasi"); return; }
+  const read = store.get("notifRead", []);
+  const items = notifItems();
+  app.innerHTML = `<div class="narrow">
+    <a class="back" href="#/profil">← Profil saya</a>
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Notifikasi</h1>
+    <div class="stack">${items.map(n => `
+      <a class="notif" href="${n.href}" style="${read.includes(n.id) ? "opacity:.65" : ""}">
+        <div class="nicon">${n.icon}</div>
+        <div style="flex:1;min-width:0"><strong>${esc(n.title)}</strong>
+        ${read.includes(n.id) ? "" : `<span class="badge" style="margin-left:8px">Baru</span>`}
+        <p class="muted" style="margin:3px 0">${esc(n.text)}</p></div>
+        <span class="muted">›</span></a>`).join("")}
+    </div>
+  </div>`;
+  store.set("notifRead", items.map(n => n.id));
+}
 function viewPeta(id){
   const s = shopById(id || "kohi");
   app.innerHTML = `<div class="wrap">
@@ -1315,6 +1450,10 @@ function router(){
     case "riwayat": viewRiwayat(); break;
     case "profil": viewProfil(); break;
     case "notifikasi": viewNotifikasi(); break;
+    case "data-pribadi": viewDataPribadi(); break;
+    case "favorit": viewFavorit(); break;
+    case "bantuan": viewBantuan(); break;
+    case "tentang": viewTentang(); break;
     case "peta": viewPeta(arg); break;
     case "masuk": viewMasuk(); break;
     case "daftar": viewDaftar(); break;
