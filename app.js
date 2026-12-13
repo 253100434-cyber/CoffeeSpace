@@ -1109,7 +1109,7 @@ function viewDataPribadi(){
     <div class="panel" style="margin-top:18px">
       <h2 style="font-size:1.15rem;margin-bottom:6px">Kata sandi</h2>
       <p class="muted" style="margin:0 0 14px">Ganti kata sandi akunmu secara berkala supaya aman.</p>
-      <a class="btn btn-ghost btn-block" href="#/reset-baru">Ganti kata sandi</a>
+      <a class="btn btn-ghost btn-block" href="#/ganti-sandi">Ganti kata sandi (verifikasi OTP email)</a>
     </div>
   </div>`;
   $("#profileForm").addEventListener("submit", async e => {
@@ -1131,6 +1131,77 @@ function viewDataPribadi(){
     location.hash = "#/profil";
   });
 }
+
+function viewGantiSandi(){
+  if(!user){ viewBelumMasuk("Ganti kata sandi"); return; }
+  app.innerHTML = `<div class="narrow">
+    <a class="back" href="#/data-pribadi">← Data pribadi</a>
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:8px">Ganti kata sandi</h1>
+    <p class="muted" style="margin:0 0 20px">Demi keamanan, kami kirim kode OTP ke email
+      <strong>${esc(user.email)}</strong>. Masukkan kode itu untuk membuat kata sandi baru.</p>
+    <div class="panel">
+      <div class="error" id="authError"></div>
+      <div id="otpStep1">
+        <button class="btn btn-primary btn-block" type="button" id="sendOtpBtn">Kirim kode OTP ke email</button>
+      </div>
+      <form id="otpForm" style="display:none">
+        <div class="notice" style="margin-bottom:16px">✉️ <span>Kode OTP sudah dikirim ke
+          <strong>${esc(user.email)}</strong>. Cek kotak masuk (atau folder spam), kode berlaku sebentar saja.</span></div>
+        <div class="field"><label for="otpCode">Kode OTP dari email</label>
+          <input id="otpCode" inputmode="numeric" autocomplete="one-time-code" required
+            placeholder="6 digit kode" maxlength="10"></div>
+        <div class="field"><label for="otpPass">Kata sandi baru</label>
+          <input id="otpPass" type="password" required minlength="6"
+            placeholder="Minimal 6 karakter" autocomplete="new-password"></div>
+        <div class="field"><label for="otpPass2">Ulangi kata sandi baru</label>
+          <input id="otpPass2" type="password" required minlength="6"
+            placeholder="Ketik ulang kata sandi baru" autocomplete="new-password"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="otpSaveBtn">Verifikasi &amp; simpan kata sandi baru</button>
+        <button class="btn btn-ghost btn-block" type="button" id="resendOtpBtn" style="margin-top:10px">Kirim ulang kode OTP</button>
+      </form>
+    </div>
+  </div>`;
+  const showError = msg => {
+    const err = $("#authError"); err.textContent = msg; err.classList.add("show");
+  };
+  async function sendOtp(btn){
+    if(!sb){ showError("Database belum tersambung, OTP tidak bisa dikirim."); return false; }
+    btn.disabled = true; const label = btn.textContent; btn.textContent = "Mengirim…";
+    const { error } = await sb.auth.reauthenticate();
+    btn.disabled = false; btn.textContent = label;
+    if(error){ showError("Gagal mengirim OTP: " + error.message); return false; }
+    return true;
+  }
+  $("#sendOtpBtn").addEventListener("click", async e => {
+    if(await sendOtp(e.currentTarget)){
+      $("#otpStep1").style.display = "none";
+      $("#otpForm").style.display = "block";
+      $("#otpCode").focus();
+      toast("Kode OTP terkirim ke email ✉️");
+    }
+  });
+  $("#resendOtpBtn").addEventListener("click", async e => {
+    if(await sendOtp(e.currentTarget)) toast("Kode OTP baru terkirim ✉️");
+  });
+  $("#otpForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const code = $("#otpCode").value.trim();
+    const pass = $("#otpPass").value, pass2 = $("#otpPass2").value;
+    if(pass !== pass2){ showError("Kata sandi baru dan ulangannya tidak sama."); return; }
+    const btn = $("#otpSaveBtn"); btn.disabled = true; btn.textContent = "Memverifikasi…";
+    const { error } = await sb.auth.updateUser({ password: pass, nonce: code });
+    btn.disabled = false; btn.textContent = "Verifikasi & simpan kata sandi baru";
+    if(error){
+      showError(/nonce|otp|code/i.test(error.message)
+        ? "Kode OTP salah atau sudah kedaluwarsa. Minta kode baru lalu coba lagi."
+        : error.message);
+      return;
+    }
+    toast("Kata sandi berhasil diganti 🔐");
+    location.hash = "#/data-pribadi";
+  });
+}
+
 function viewFavorit(){
   if(!user){ viewBelumMasuk("Coffee shop favorit"); return; }
   const list = favorites.map(id => SHOPS.find(s => s.id === id)).filter(Boolean);
@@ -1451,6 +1522,7 @@ function router(){
     case "profil": viewProfil(); break;
     case "notifikasi": viewNotifikasi(); break;
     case "data-pribadi": viewDataPribadi(); break;
+    case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;
     case "bantuan": viewBantuan(); break;
     case "tentang": viewTentang(); break;
