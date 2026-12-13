@@ -32,6 +32,9 @@ create table if not exists public.bookings (
 
 alter table public.bookings enable row level security;
 
+-- Izin akses tabel untuk pengguna yang sudah masuk (RLS tetap membatasi per pengguna).
+grant select, insert, update on public.bookings to authenticated;
+
 drop policy if exists "pengguna melihat booking sendiri" on public.bookings;
 create policy "pengguna melihat booking sendiri"
   on public.bookings for select
