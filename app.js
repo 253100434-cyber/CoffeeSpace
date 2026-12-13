@@ -195,7 +195,8 @@ async function sbInitAuth(){
   store.set("user", user);
   if(user) await sbLoadBookings();
   syncAuth(); router();
-  sb.auth.onAuthStateChange(async (_event, session) => {
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if(event === "PASSWORD_RECOVERY"){ location.hash = "#/reset-baru"; }
     user = sbUser(session ? session.user : null);
     store.set("user", user);
     if(user) await sbLoadBookings(); else bookings = [];
@@ -1201,7 +1202,8 @@ function viewDaftar(){
       phone:$("#rgPhone").value.trim(), password:$("#rgPass").value };
     if(sb){
       const { data, error } = await sb.auth.signUp({ email:account.email, password:account.password,
-        options:{ data:{ name:account.name, phone:account.phone } } });
+        options:{ data:{ name:account.name, phone:account.phone },
+          emailRedirectTo: window.location.origin + window.location.pathname } });
       if(error){
         const err = $("#authError"); err.textContent = error.message; err.classList.add("show"); return;
       }
@@ -1243,11 +1245,37 @@ function viewReset(){
     </form>
     <div id="resetDone"></div>
   </div>`;
-  $("#resetForm").addEventListener("submit", e => {
+  $("#resetForm").addEventListener("submit", async e => {
     e.preventDefault();
+    const email = $("#rsEmail").value.trim();
+    if(sb) await sb.auth.resetPasswordForEmail(email,
+      { redirectTo: window.location.origin + window.location.pathname });
     $("#resetDone").innerHTML = `<div class="notice" style="margin-top:16px">✉️ <span>
-      Kalau email <strong>${esc($("#rsEmail").value)}</strong> terdaftar, tautan reset sudah dikirim.
-      (Preview lokal — tidak ada email sungguhan yang dikirim.)</span></div>`;
+      Kalau email <strong>${esc(email)}</strong> terdaftar, tautan reset sudah dikirim.
+      ${sb ? "Buka tautan di email itu untuk membuat kata sandi baru." : "(Mode demo — tidak ada email sungguhan yang dikirim.)"}</span></div>`;
+  });
+}
+
+function viewResetBaru(){
+  app.innerHTML = `<div class="auth-card">
+    <h1>Buat kata sandi baru</h1>
+    <p class="muted">Masukkan kata sandi baru untuk akunmu.</p>
+    <form id="newPassForm" style="margin-top:20px">
+      <div class="error" id="authError"></div>
+      <div class="field"><label for="npPass">Kata sandi baru</label>
+        <input id="npPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"></div>
+      <button class="btn btn-primary btn-block" type="submit">Simpan kata sandi baru</button>
+    </form>
+  </div>`;
+  $("#newPassForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if(!sb){ location.hash = "#/masuk"; return; }
+    const { error } = await sb.auth.updateUser({ password: $("#npPass").value });
+    if(error){
+      const err = $("#authError"); err.textContent = error.message; err.classList.add("show"); return;
+    }
+    toast("Kata sandi berhasil diganti 🔐");
+    location.hash = "#/profil";
   });
 }
 
@@ -1288,6 +1316,7 @@ function router(){
     case "daftar": viewDaftar(); break;
     case "daftar-berhasil": viewDaftarBerhasil(); break;
     case "reset": viewReset(); break;
+    case "reset-baru": viewResetBaru(); break;
     default: viewBeranda();
   }
   window.scrollTo({top:0});
