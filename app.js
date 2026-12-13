@@ -134,7 +134,7 @@ const store = {
 };
 let user = store.get("user", null);               // {name,email,phone}
 let bookings = store.get("bookings", []);          // array booking
-let favorites = store.get("favorites", ["kohi"]);
+let favorites = store.get("favorites", []);
 let draft = { shopId:"kohi", dateIdx:1, time:"15.00", guests:2, duration:2, area:"dalam", table:"A3",
   previewTable:"A3", order:{}, orderNote:"", menuCat:"kopi",
   customerName:"", customerPhone:"", paymentMethod:"qris", payPhone:"" };
@@ -146,7 +146,7 @@ const app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rupiah = n => "Rp" + n.toLocaleString("id-ID");
 const shopById = id => SHOPS.find(s => s.id === id) || SHOPS[0];
-const firstName = () => user ? user.name.split(" ")[0] : "Bagus";
+const firstName = () => user ? user.name.split(" ")[0] : "";
 
 /* Pesanan menu & perhitungan total (deposit + menu + PB1 10% dari menu). */
 function orderItems(order){
@@ -256,7 +256,7 @@ function viewBeranda(){
   app.innerHTML = `<div class="wrap">
     <section class="hero">
       <div class="eyebrow">◎ Bantul, Yogyakarta</div>
-      <h1>Mau ngopi di mana, ${esc(firstName())}?</h1>
+      <h1>Mau ngopi di mana${user ? ", "+esc(firstName()) : ""}?</h1>
       <p>Temukan coffee shop di sekitarmu, cek meja yang tersedia, dan amankan sudut favoritmu sebelum berangkat.</p>
       <form class="searchbar" id="searchForm" role="search">
         <span aria-hidden="true">🔍</span>
@@ -642,13 +642,14 @@ function viewPesanMenu(id){
 }
 
 function viewKonfirmasi(id){
+  if(!requireAuth("#/konfirmasi/"+(id||draft.shopId))) return;
   const s = shopById(id); draft.shopId = s.id;
   const selDate = dateOptions()[draft.dateIdx];
   const table = TABLES[draft.area].find(t=>t[0]===draft.table) || TABLES.dalam[2];
   const v = viewOf(table[0]);
   const t = calcTotals(draft.order);
-  const name = draft.customerName || (user ? user.name : "Bagus Adi Mukti");
-  const phone = draft.customerPhone || (user ? (user.phone||"") : "0812 3456 7890");
+  const name = draft.customerName || (user ? user.name : "");
+  const phone = draft.customerPhone || (user ? (user.phone||"") : "");
   app.innerHTML = `<div class="narrow">
     <a class="back" href="#/pesan-menu/${s.id}">← Konfirmasi booking</a>
     ${stepsBar(2)}
@@ -727,6 +728,7 @@ function vaNumber(methodId){
   return prefix + digits.slice(-10).padStart(10,"0");
 }
 function viewPembayaran(id){
+  if(!requireAuth("#/pembayaran/"+(id||draft.shopId))) return;
   const s = shopById(id); draft.shopId = s.id;
   const selDate = dateOptions()[draft.dateIdx];
   const table = TABLES[draft.area].find(t=>t[0]===draft.table) || TABLES.dalam[2];
@@ -854,7 +856,7 @@ function viewPembayaran(id){
       const booking = { code, shopId:s.id, dateISO: selDate.toISOString().slice(0,10),
         time:draft.time, duration:draft.duration, guests:draft.guests, area:draft.area,
         table:table[0], tableNote:table[1], viewTitle:v.title,
-        name:draft.customerName || (user ? user.name : "Bagus Adi Mukti"),
+        name:draft.customerName || (user ? user.name : ""),
         phone:draft.customerPhone || (user ? (user.phone||"") : ""),
         items:t.items.map(i=>({id:i.id,name:i.name,emoji:i.emoji,price:i.price,qty:i.qty,subtotal:i.subtotal})),
         orderNote:draft.orderNote || "",
@@ -895,7 +897,31 @@ function viewBerhasil(code){
   </div>`;
 }
 
+/* Belum masuk: arahkan ke login/daftar, bukan tampilkan akun contoh. */
+function viewBelumMasuk(title){
+  app.innerHTML = `<div class="narrow">
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">${esc(title)}</h1>
+    <div class="empty">
+      <div style="font-size:2.6rem;line-height:1">👤</div>
+      <h3 style="margin-top:12px">Kamu belum masuk</h3>
+      <p>Masuk atau daftar akun dulu untuk melihat ${esc(title.toLowerCase())} dan melanjutkan booking.</p>
+      <div style="display:grid;gap:10px;max-width:360px;margin:18px auto 0">
+        <a class="btn btn-primary btn-block" href="#/masuk">Masuk</a>
+        <a class="btn btn-ghost btn-block" href="#/daftar">Daftar akun</a>
+      </div>
+    </div>
+  </div>`;
+}
+function requireAuth(nextHash){
+  if(user) return true;
+  store.set("afterLogin", nextHash || location.hash || "#/beranda");
+  toast("Masuk atau daftar akun dulu, ya");
+  location.hash = "#/masuk";
+  return false;
+}
+
 function viewBooking(){
+  if(!user){ viewBelumMasuk("Booking saya"); return; }
   const upcoming = bookings.filter(b=>b.status!=="dibatalkan");
   const cancelled = bookings.filter(b=>b.status==="dibatalkan");
   app.innerHTML = `<div class="narrow">
@@ -923,6 +949,7 @@ function bindCancel(){
 }
 
 function viewRiwayat(){
+  if(!user){ viewBelumMasuk("Riwayat"); return; }
   const mine = bookings.filter(b=>b.status==="dibatalkan" || b.status==="selesai");
   app.innerHTML = `<div class="narrow">
     <h1 style="font-size:1.9rem;letter-spacing:-.02em">Riwayat</h1>
@@ -936,9 +963,10 @@ function viewRiwayat(){
 }
 
 function viewProfil(){
-  const name = user ? user.name : "Bagus Adi Mukti";
-  const email = user ? user.email : "bagus1111@gmail.com";
-  const phone = user ? (user.phone||"—") : "0812 3456 7890";
+  if(!user){ viewBelumMasuk("Profil saya"); return; }
+  const name = user.name;
+  const email = user.email;
+  const phone = user.phone || "—";
   const initials = name.split(" ").map(w=>w[0]).slice(0,3).join("").toUpperCase();
   const active = bookings.filter(b=>b.status!=="dibatalkan").length;
   const visits = bookings.filter(b=>b.status==="selesai").length;
@@ -973,6 +1001,7 @@ function viewProfil(){
 }
 
 function viewNotifikasi(){
+  if(!user){ viewBelumMasuk("Notifikasi"); return; }
   const items = [
     ["🎟","Booking terkonfirmasi","Mejamu sudah kami simpan. Tunjukkan ID booking saat tiba.","Baru saja"],
     ["☕","Ada meja kosong di dekatmu","Kohi Coffee House & Space punya 6 meja tersedia sore ini.","1 jam lalu"],
@@ -1069,7 +1098,8 @@ function viewMasuk(){
       ? {name:saved.name, email:saved.email, phone:saved.phone}
       : {name: email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()), email, phone:""};
     store.set("user", user); syncAuth();
-    toast(`Halo lagi, ${firstName()}! 👋`); location.hash = "#/beranda";
+    const next = store.get("afterLogin", null); store.set("afterLogin", null);
+    toast(`Halo lagi, ${firstName()}! 👋`); location.hash = next || "#/beranda";
   });
 }
 function viewDaftar(){
@@ -1098,7 +1128,8 @@ function viewDaftar(){
     store.set("account", account);
     user = {name:account.name, email:account.email, phone:account.phone};
     store.set("user", user); syncAuth();
-    location.hash = "#/daftar-berhasil";
+    const next = store.get("afterLogin", null); store.set("afterLogin", null);
+    location.hash = next || "#/daftar-berhasil";
   });
 }
 function viewDaftarBerhasil(){
