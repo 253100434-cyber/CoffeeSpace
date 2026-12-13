@@ -9,17 +9,17 @@ const SHOPS = [
     tagline:"Sudut tenang di tengah kota",
     desc:"Cahaya hangat, kopi pilihan, dan ruang untuk jeda. Cocok untuk bekerja atau berbagi cerita.",
     menu:[["Kopi Susu Kohi","Espresso, susu segar, gula aren",18000],["Americano","Double shot arabika Bantul",15000],["Matcha Latte","Matcha premium & susu oat",22000],["Croissant Butter","Dipanggang segar tiap pagi",20000],["Nasi Ayam Sambal Matah","Menu makan siang favorit",28000]] },
-  { id:"28coffee", name:"28 Coffee Bantul", area:"Bantul", dist:1.8, rating:4.8, reviews:96,
-    img:window.SHOP_IMAGES.shop2, tablesLeft:0, open:"09.00–23.00", address:"Jl. Bantul Km. 5, Bantul, DI Yogyakarta",
+  { id:"28coffee", name:"28 Coffee Bantul", area:"Kasihan", dist:1.8, rating:4.8, reviews:96,
+    img:window.SHOP_IMAGES.shop2, tablesLeft:0, open:"09.00–23.00", address:"Jl. Bantul Km. 5, Kasihan, Kabupaten Bantul, DI Yogyakarta",
     shortAddress:"Jl. Bantul Km. 5", cats:["terbuka","kerja"], facilities:["Wi-Fi","Area terbuka","Area parkir"],
     tagline:"Santai di bawah langit Bantul",
     desc:"Area terbuka yang luas untuk nongkrong sore sampai malam, ditemani kopi susu andalan.",
     menu:[["Kopi Susu 28","Signature gula aren",16000],["Es Kopi Pandan","Pandan & santan ringan",19000],["Indomie Nyemek","Klasik teman begadang",17000],["Pisang Goreng Keju","Renyah, manis, gurih",15000]] },
-  { id:"kopiteduh", name:"Kopi Teduh", area:"Cipete", dist:2.4, rating:4.8, reviews:84,
-    img:window.SHOP_IMAGES.shop3, tablesLeft:4, open:"08.00–22.00", address:"Jl. Cipete Raya, dekat MRT Cipete Raya, Jakarta Selatan",
-    shortAddress:"Jl. Cipete Raya", cats:["tenang","kerja"], facilities:["Wi-Fi","Stopkontak","AC","Dekat MRT"],
-    tagline:"Teduh di tengah Cipete",
-    desc:"Ruang kecil yang rindang, lima menit jalan dari MRT Cipete Raya. Enak untuk kerja fokus.",
+  { id:"kopiteduh", name:"Kopi Teduh", area:"Umbulharjo", dist:2.4, rating:4.8, reviews:84,
+    img:window.SHOP_IMAGES.shop3, tablesLeft:4, open:"08.00–22.00", address:"Jl. Menteri Supeno, dekat Balai Kota Yogyakarta, Umbulharjo, Kota Yogyakarta, DI Yogyakarta",
+    shortAddress:"Jl. Menteri Supeno", cats:["tenang","kerja"], facilities:["Wi-Fi","Stopkontak","AC","Dekat Balai Kota"],
+    tagline:"Teduh di tengah Umbulharjo",
+    desc:"Ruang kecil yang rindang, lima menit jalan dari Balai Kota Yogyakarta. Enak untuk kerja fokus.",
     menu:[["Flat White","Susu steamed lembut",26000],["Kopi Susu Teduh","Gula aren & sea salt",24000],["Banana Bread","Panggang rumahan",21000]] },
   { id:"ruangsenja", name:"Ruang Senja Coffee", area:"Sewon", dist:3.1, rating:4.7, reviews:61,
     img:window.SHOP_IMAGES.shop2, tablesLeft:8, open:"10.00–23.00", address:"Jl. Parangtritis Km. 6, Sewon, Bantul",
@@ -33,9 +33,9 @@ const SHOPS = [
     tagline:"Seperti ngopi di rumah sendiri",
     desc:"Bangunan joglo modern dengan banyak sudut kerja dan stopkontak di tiap meja.",
     menu:[["Kopi Tubruk Robusta","Sangrai sendiri",12000],["Cappuccino","Foam susu tebal",20000],["Soto Ayam Kampung","Sarapan mulai 07.00",18000]] },
-  { id:"terasara", name:"Tera Sore", area:"Kasihan", dist:4.2, rating:4.6, reviews:47,
-    img:window.SHOP_IMAGES.shop3, tablesLeft:10, open:"09.00–22.00", address:"Jl. Bibis Raya, Kasihan, Bantul",
-    shortAddress:"Jl. Bibis Raya", cats:["terbuka","tenang"], facilities:["Area terbuka","Wi-Fi","Pet friendly"],
+  { id:"terasara", name:"Tera Sore", area:"Sleman", dist:4.2, rating:4.6, reviews:47,
+    img:window.SHOP_IMAGES.shop3, tablesLeft:10, open:"09.00–22.00", address:"Jl. Kaliurang Km. 5, Depok, Kabupaten Sleman, DI Yogyakarta",
+    shortAddress:"Jl. Kaliurang Km. 5", cats:["terbuka","tenang"], facilities:["Area terbuka","Wi-Fi","Pet friendly"],
     tagline:"Teras luas, kopi nikmat",
     desc:"Teras hijau yang ramah hewan peliharaan, cocok untuk kerja santai atau kumpul keluarga.",
     menu:[["Kopi Susu Tera","Creamy & manis pas",17000],["Lemon Tea","Segar asam manis",13000],["Roti Bakar Cokelat Keju","Klasik tak pernah salah",16000]] },
@@ -310,7 +310,7 @@ function viewPencarian(){
       <button class="btn btn-primary btn-sm" type="submit">Cari</button>
     </form>
     ${list.length ? `<div class="grid">${list.map(s=>shopCard(s)).join("")}</div>`
-      : `<div class="empty"><h3>Belum ketemu</h3><p>Longgarkan filter atau coba nama area lain, misalnya “Cipete”.</p>
+      : `<div class="empty"><h3>Belum ketemu</h3><p>Longgarkan filter atau coba nama area lain, misalnya “Umbulharjo”.</p>
          <p><a class="btn btn-primary btn-sm" href="#/filter">Ubah filter</a></p></div>`}
   </div>`;
   $("#searchForm").addEventListener("submit", e => { e.preventDefault(); searchQ = $("#searchInput").value; viewPencarian(); });
@@ -481,7 +481,7 @@ function viewKetersediaan(id){
       <div class="field"><label for="durSel">Durasi</label>
         <select id="durSel">${[1,2,3].map(n=>`<option value="${n}"${draft.duration===n?" selected":""}>${n} jam</option>`).join("")}</select></div>
     </div>
-    <h3 style="margin-top:8px">Jam kedatangan <span class="muted small" style="font-weight:500">· Waktu Jakarta</span></h3>
+    <h3 style="margin-top:8px">Jam kedatangan <span class="muted small" style="font-weight:500">· Waktu Indonesia Barat</span></h3>
     <div class="time-grid">${TIMES.map(([t,n])=>`
       <button type="button" class="time-cell${n===0?" full":""}${draft.time===t?" active":""}" data-time="${t}" ${n===0?"disabled":""}>
         <strong>${t}</strong><div class="avail">${n===0?"Penuh":n+" meja tersedia"}</div></button>`).join("")}
@@ -1010,15 +1010,15 @@ function viewPeta(id){
         <g stroke="#e3dccf" stroke-width="2"><path d="M60 480 L240 120 L330 0" fill="none"/><path d="M0 180 L640 150" fill="none"/></g>
         <path d="M120 420 C220 340 250 280 330 230 C390 192 430 180 470 150" fill="none" stroke="#63432f" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
         <g font-size="15" fill="#84786e" font-weight="600">
-          <text x="70" y="160">Jl. Cipete Raya</text>
-          <text x="430" y="90" transform="rotate(78 430 90)">Jl. RS Fatmawati</text>
-          <text x="180" y="440">Jl. Cipete XI</text>
-          <text x="480" y="300">Kopi Teduh</text>
+          <text x="70" y="160">${esc(s.shortAddress)}</text>
+          <text x="430" y="90" transform="rotate(78 430 90)">${esc(s.area)}, Yogyakarta</text>
+          <text x="180" y="440">DI Yogyakarta</text>
+          <text x="480" y="300">${esc(s.area)}</text>
         </g>
         <circle cx="120" cy="420" r="12" fill="#4b6853" stroke="#fff" stroke-width="4"/>
         <text x="92" y="452" font-size="14" font-weight="700" fill="#30251e">Lokasimu</text>
         <g><rect x="330" y="196" rx="10" width="150" height="34" fill="#30251e"/>
-           <text x="346" y="218" font-size="14" font-weight="700" fill="#fff">🚆 MRT Cipete Raya</text></g>
+           <text x="346" y="218" font-size="14" font-weight="700" fill="#fff">📍 ${esc(s.area)}</text></g>
         <g transform="translate(470,150)">
           <path d="M0 0 C-20 -26 -20 -52 0 -52 C20 -52 20 -26 0 0Z" fill="#63432f"/>
           <circle cx="0" cy="-34" r="11" fill="#fff"/><text x="-7" y="-28" font-size="14">☕</text>
@@ -1034,7 +1034,7 @@ function viewPeta(id){
         <a class="btn btn-primary btn-block" style="margin-top:18px" target="_blank" rel="noopener"
            href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.name+" "+s.address)}">🧭 Buka petunjuk arah</a>
         <a class="btn btn-ghost btn-block" style="margin-top:10px" href="#/ketersediaan/${s.id}">Cek ketersediaan meja</a>
-        <p class="muted small">Peta ilustrasi mengikuti desain Figma (area Cipete/Fatmawati); petunjuk arah membuka Google Maps.</p>
+        <p class="muted small">Peta ilustrasi area ${esc(s.area)}, Yogyakarta; petunjuk arah membuka Google Maps.</p>
       </aside>
     </div>
   </div>`;
