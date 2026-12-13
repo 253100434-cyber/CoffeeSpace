@@ -147,6 +147,62 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const rupiah = n => "Rp" + n.toLocaleString("id-ID");
 const shopById = id => SHOPS.find(s => s.id === id) || SHOPS[0];
 const firstName = () => user ? user.name.split(" ")[0] : "";
+/* ---------- Supabase (database gratis) ----------
+   Isi window.SUPABASE_CONFIG di supabase-config.js dengan Project URL +
+   anon/publishable key dari dashboard Supabase. Selama kosong, website
+   berjalan mode demo lokal (localStorage per perangkat). */
+const SB_CFG = window.SUPABASE_CONFIG || {};
+const sb = (SB_CFG.url && SB_CFG.anonKey && window.supabase)
+  ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey) : null;
+function sbUser(u){
+  if(!u) return null;
+  const m = u.user_metadata || {};
+  return { id:u.id, name:m.name || (u.email||"").split("@")[0], email:u.email || "", phone:m.phone || "" };
+}
+function bookingToRow(b){
+  return { user_id:user.id, code:b.code, shop_id:b.shopId, date_iso:b.dateISO, time:b.time,
+    duration:b.duration, guests:b.guests, area:b.area, table_name:b.table, table_note:b.tableNote,
+    view_title:b.viewTitle, customer_name:b.name, customer_phone:b.phone, items:b.items,
+    order_note:b.orderNote, deposit:b.deposit, menu_subtotal:b.menuSubtotal, tax:b.tax, total:b.total,
+    payment_method:b.paymentMethod, payment_status:b.paymentStatus, status:b.status };
+}
+function rowToBooking(r){
+  return { code:r.code, shopId:r.shop_id, dateISO:r.date_iso, time:r.time, duration:r.duration,
+    guests:r.guests, area:r.area, table:r.table_name, tableNote:r.table_note, viewTitle:r.view_title,
+    name:r.customer_name, phone:r.customer_phone, items:r.items || [], orderNote:r.order_note || "",
+    deposit:r.deposit, menuSubtotal:r.menu_subtotal, tax:r.tax, total:r.total,
+    paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status,
+    createdAt:Date.parse(r.created_at) || Date.now() };
+}
+async function sbLoadBookings(){
+  if(!sb || !user) return;
+  const { data, error } = await sb.from("bookings").select("*").order("created_at",{ascending:false});
+  if(!error && data){ bookings = data.map(rowToBooking); store.set("bookings", bookings); }
+}
+async function sbSaveBooking(b){
+  if(!sb || !user) return;
+  const { error } = await sb.from("bookings").upsert(bookingToRow(b), { onConflict:"user_id,code" });
+  if(error) toast("Booking tersimpan di perangkat ini, tapi gagal ke database: " + error.message);
+}
+async function sbUpdateBookingStatus(code, status){
+  if(!sb || !user) return;
+  await sb.from("bookings").update({status}).eq("user_id", user.id).eq("code", code);
+}
+async function sbInitAuth(){
+  if(!sb) return;
+  const { data } = await sb.auth.getSession();
+  user = sbUser(data && data.session ? data.session.user : null);
+  store.set("user", user);
+  if(user) await sbLoadBookings();
+  syncAuth(); router();
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    user = sbUser(session ? session.user : null);
+    store.set("user", user);
+    if(user) await sbLoadBookings(); else bookings = [];
+    syncAuth();
+  });
+}
+
 
 /* Pesanan menu & perhitungan total (deposit + menu + PB1 10% dari menu). */
 function orderItems(order){
@@ -866,6 +922,7 @@ function viewPembayaran(id){
         status:"dikonfirmasi", createdAt:Date.now() };
       bookings = [booking, ...bookings.filter(b=>b.code!==code)];
       store.set("bookings", bookings);
+      sbSaveBooking(booking);
       draft.order = {}; draft.orderNote = "";
       location.hash = "#/berhasil/" + code;
     }, 1200);
@@ -942,7 +999,7 @@ function bindCancel(){
   app.querySelectorAll("[data-cancel]").forEach(btn=>btn.addEventListener("click",()=>{
     const b = bookings.find(x=>x.code===btn.dataset.cancel);
     if(b && confirm(`Batalkan booking ${b.code} di ${shopById(b.shopId).name}?`)){
-      b.status = "dibatalkan"; store.set("bookings", bookings);
+      b.status = "dibatalkan"; store.set("bookings", bookings); sbUpdateBookingStatus(b.code, "dibatalkan");
       toast("Booking dibatalkan"); router();
     }
   }));
@@ -995,8 +1052,10 @@ function viewProfil(){
     <p class="muted small" style="text-align:center;margin-top:20px">CoffeeSpace 1.0 · Ruang untuk kopi dan cerita.</p>
   </div>`;
   const lo = $("#logoutBtn");
-  if(lo) lo.addEventListener("click", () => {
-    user = null; store.set("user", null); syncAuth(); toast("Sampai jumpa! 👋"); viewProfil();
+  if(lo) lo.addEventListener("click", async () => {
+    if(sb) await sb.auth.signOut();
+    user = null; bookings = []; store.set("user", null); store.set("bookings", bookings);
+    syncAuth(); toast("Sampai jumpa! 👋"); viewProfil();
   });
 }
 
@@ -1085,11 +1144,26 @@ function viewMasuk(){
       <button class="btn btn-primary btn-block" type="submit">Masuk</button>
     </form>
     <p class="muted" style="text-align:center">Belum punya akun? <a href="#/daftar" style="color:var(--brown);font-weight:700">Daftar</a></p>
-    <p class="muted small" style="text-align:center">Preview: akun tersimpan lokal di peramban ini saja.</p>
+    <p class="muted small" style="text-align:center">${sb ? "Akun tersimpan di database — bisa masuk dari perangkat mana pun." : "Mode demo: akun tersimpan lokal di peramban ini saja."}</p>
   </div>`;
-  $("#loginForm").addEventListener("submit", e => {
+  $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const email = $("#liEmail").value.trim(), pass = $("#liPass").value;
+    if(sb){
+      const { data, error } = await sb.auth.signInWithPassword({ email, password:pass });
+      if(error){
+        const err = $("#authError");
+        err.textContent = /invalid login credentials/i.test(error.message)
+          ? "Email atau kata sandi salah, atau akunnya belum terdaftar. Coba lagi atau daftar dulu, ya."
+          : error.message;
+        err.classList.add("show"); return;
+      }
+      user = sbUser(data.user); store.set("user", user);
+      await sbLoadBookings(); syncAuth();
+      const next = store.get("afterLogin", null); store.set("afterLogin", null);
+      toast(`Halo lagi, ${firstName()}! 👋`); location.hash = next || "#/beranda";
+      return;
+    }
     const saved = store.get("account", null);
     if(saved && saved.email === email && saved.password !== pass){
       const err = $("#authError"); err.textContent = "Kata sandi tidak cocok. Coba lagi, ya."; err.classList.add("show"); return;
@@ -1121,10 +1195,25 @@ function viewDaftar(){
     </form>
     <p class="muted" style="text-align:center">Sudah punya akun? <a href="#/masuk" style="color:var(--brown);font-weight:700">Masuk</a></p>
   </div>`;
-  $("#regForm").addEventListener("submit", e => {
+  $("#regForm").addEventListener("submit", async e => {
     e.preventDefault();
     const account = { name:$("#rgName").value.trim(), email:$("#rgEmail").value.trim(),
       phone:$("#rgPhone").value.trim(), password:$("#rgPass").value };
+    if(sb){
+      const { data, error } = await sb.auth.signUp({ email:account.email, password:account.password,
+        options:{ data:{ name:account.name, phone:account.phone } } });
+      if(error){
+        const err = $("#authError"); err.textContent = error.message; err.classList.add("show"); return;
+      }
+      if(!data.session){
+        toast("Akun dibuat! Cek email kamu untuk konfirmasi, lalu masuk ya ✉️");
+        location.hash = "#/masuk"; return;
+      }
+      user = sbUser(data.user); store.set("user", user); syncAuth();
+      const next = store.get("afterLogin", null); store.set("afterLogin", null);
+      location.hash = next || "#/daftar-berhasil";
+      return;
+    }
     store.set("account", account);
     user = {name:account.name, email:account.email, phone:account.phone};
     store.set("user", user); syncAuth();
@@ -1207,3 +1296,4 @@ $("#locationPill").addEventListener("click", () => toast("Lokasi saat ini: Bantu
 window.addEventListener("hashchange", router);
 syncAuth();
 router();
+sbInitAuth();
