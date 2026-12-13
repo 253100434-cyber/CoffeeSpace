@@ -324,3 +324,13 @@ html,body{overflow-x:hidden}
   .va-num{font-size:1.05rem}
   .footer{padding-bottom:110px}
 }
+
+/* Cegah panel/kartu melebar melewati layar HP (grid min-content) */
+.detail-grid>*,.grid>*,.two-col>*,.view-gallery>*,.stats>*,.date-row>*,.time-grid>*{min-width:0}
+.panel,.card,.list-row,.notif,.menu-order-item{min-width:0}
+.menu-item>div,.list-row>div,.notif>div,.menu-order-item>div{min-width:0}
+p,h1,h2,h3{overflow-wrap:break-word}
+@media (max-width:560px){
+  .auth-btn{max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand{flex-shrink:0}
+}
