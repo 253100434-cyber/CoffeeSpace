@@ -1311,10 +1311,87 @@ function viewBantuan(){
     <div class="panel" style="margin-top:18px;text-align:center">
       <h2 style="font-size:1.15rem;margin-bottom:6px">Masih butuh bantuan?</h2>
       <p class="muted" style="margin:0 0 14px">Kirim pertanyaanmu lewat email, kami balas secepatnya.</p>
-      <a class="btn btn-primary btn-block" href="mailto:halo@coffeespace.id?subject=Bantuan%20CoffeeSpace">✉️ Email ke halo@coffeespace.id</a>
+      <a class="btn btn-primary btn-block" href="#/chat-cs">💬 Chat dengan Customer Service</a>
+      <a class="btn btn-ghost btn-block" style="margin-top:10px" href="mailto:halo@coffeespace.id?subject=Bantuan%20CoffeeSpace">✉️ Email ke halo@coffeespace.id</a>
     </div>
   </div>`;
 }
+
+/* ---------- chat customer service ---------- */
+function csReply(text){
+  const t = text.toLowerCase();
+  if(/(halo|hai|hello|permisi|selamat)/.test(t))
+    return "Halo! 👋 Saya CS CoffeeSpace. Ada yang bisa saya bantu? Misalnya cara booking, pembayaran, atau membatalkan booking.";
+  if(/(booking|pesan meja|reservasi)/.test(t))
+    return "Untuk booking: pilih coffee shop di Beranda → buka detailnya → Cek ketersediaan meja → pilih tanggal, jam, dan meja sambil melihat view-nya → pesan menu (boleh dilewati) → konfirmasi → pembayaran. Kode booking akan muncul setelah berhasil. 🎟";
+  if(/(bayar|pembayaran|qris|e-?wallet|transfer|virtual account|va\b)/.test(t))
+    return "Pembayaran bisa pakai QRIS, GoPay/OVO/DANA, Virtual Account BCA/BRI/Mandiri, kartu debit/kredit, atau bayar di tempat. Totalnya = deposit meja Rp10.000 + pesanan menu + PB1 10% dari menu.";
+  if(/(batal|cancel)/.test(t))
+    return "Untuk membatalkan: buka menu Booking saya → pilih booking-nya → ketuk Batalkan booking. Booking yang dibatalkan akan pindah ke Riwayat.";
+  if(/(refund|uang kembali|deposit)/.test(t))
+    return "Soal pengembalian deposit: kalau booking dibatalkan sebelum jam kedatangan, deposit akan diproses kembali sesuai metode pembayaran yang dipakai. Untuk kasus khusus, kirim email ke halo@coffeespace.id dengan kode booking kamu ya.";
+  if(/(kata sandi|password|lupa|otp)/.test(t))
+    return "Lupa kata sandi? Di halaman Masuk ketuk Lupa kata sandi, kami kirim tautan reset ke email. Kalau mau ganti kata sandi saat sudah masuk: Profil → Data pribadi → Ganti kata sandi, nanti ada verifikasi kode OTP ke email. 🔐";
+  if(/(akun|daftar|masuk|login|register)/.test(t))
+    return "Satu akun bisa dipakai di HP dan laptop, asal masuk dengan email dan kata sandi yang sama. Akun dan booking tersimpan di database, jadi datanya sama di semua perangkat.";
+  if(/(view|foto|meja)/.test(t))
+    return "Setiap meja punya keterangan view-nya, misalnya view jendela & jalanan atau view taman. Foto asli view-nya masih menyusul dari coffee shop, jadi sementara tampil sebagai tanda tanya.";
+  if(/(lokasi|alamat|di mana|dimana|jarak|peta)/.test(t))
+    return "Coffee shop kami ada di area Bantul dan Yogyakarta. Buka detail coffee shop lalu ketuk Peta lokasi untuk melihat petunjuk arahnya di Google Maps. 📍";
+  if(/(jam|buka|tutup)/.test(t))
+    return "Jam buka tiap coffee shop berbeda, umumnya 08.00–22.00. Jam pastinya bisa dilihat di halaman detail masing-masing coffee shop.";
+  if(/(menu|makan|minum|kopi)/.test(t))
+    return "Menu bisa dipesan sekalian saat booking, di langkah Pesan Menu setelah memilih meja. Ada kategori Kopi, Non-Kopi, Makanan, dan Camilan & Dessert. Boleh juga dilewati dan pesan langsung di tempat.";
+  if(/(terima kasih|makasih|thanks)/.test(t))
+    return "Sama-sama! 😊 Senang bisa membantu. Selamat ngopi!";
+  return "Terima kasih pertanyaannya. Untuk hal itu, tim kami bisa membantu lebih lanjut lewat email halo@coffeespace.id. Atau coba tanyakan soal booking, pembayaran, pembatalan, akun, atau lokasi ya.";
+}
+function viewChatCS(){
+  let msgs = store.get("csChat", []);
+  if(!msgs.length) msgs = [{ from:"cs", text:"Halo! 👋 Saya CS CoffeeSpace. Ada yang bisa saya bantu hari ini?" }];
+  const quick = ["Cara booking meja","Metode pembayaran","Batalkan booking","Lupa kata sandi"];
+  app.innerHTML = `<div class="narrow chat-page">
+    <a class="back" href="#/bantuan">← Pusat bantuan</a>
+    <div class="chat-head">
+      <div class="pm-icon chat-avatar">🎧</div>
+      <div class="pm-text"><strong>Customer Service</strong>
+        <small><span class="online-dot"></span> Online · biasanya membalas cepat</small></div>
+    </div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="chat-quick">${quick.map(q=>`<button type="button" class="chip" data-quick="${q}">${q}</button>`).join("")}</div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" type="text" placeholder="Tulis pesan…" autocomplete="off" maxlength="500">
+      <button class="btn btn-primary" type="submit" aria-label="Kirim pesan">Kirim</button>
+    </form>
+    <p class="muted small" style="text-align:center;margin-top:12px">
+      Butuh bantuan manusia? Email ke <a href="mailto:halo@coffeespace.id" style="color:var(--brown);font-weight:600">halo@coffeespace.id</a></p>
+  </div>`;
+  const box = $("#chatBox");
+  const render = () => {
+    box.innerHTML = msgs.map(m =>
+      `<div class="chat-bubble ${m.from}">${esc(m.text)}</div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  };
+  const save = () => store.set("csChat", msgs.slice(-50));
+  const send = text => {
+    const clean = text.trim(); if(!clean) return;
+    msgs.push({ from:"me", text:clean }); save(); render();
+    const typing = document.createElement("div");
+    typing.className = "chat-bubble cs typing"; typing.textContent = "CS sedang mengetik…";
+    box.appendChild(typing); box.scrollTop = box.scrollHeight;
+    setTimeout(() => {
+      msgs.push({ from:"cs", text:csReply(clean) }); save(); render();
+    }, 900);
+  };
+  render();
+  $("#chatForm").addEventListener("submit", e => {
+    e.preventDefault();
+    send($("#chatInput").value); $("#chatInput").value = "";
+  });
+  app.querySelectorAll("[data-quick]").forEach(b =>
+    b.addEventListener("click", () => send(b.dataset.quick)));
+}
+
 function viewTentang(){
   app.innerHTML = `<div class="narrow">
     <a class="back" href="#/profil">← Profil saya</a>
@@ -1593,6 +1670,7 @@ function router(){
     case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;
     case "bantuan": viewBantuan(); break;
+    case "chat-cs": viewChatCS(); break;
     case "tentang": viewTentang(); break;
     case "peta": viewPeta(arg); break;
     case "masuk": viewMasuk(); break;

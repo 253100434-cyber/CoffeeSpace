@@ -412,3 +412,25 @@ p,h1,h2,h3{overflow-wrap:break-word}
   .filter-section{padding:17px}
   .filter-chip{padding:10px 15px}
 }
+
+/* Chat customer service */
+.chat-head{display:flex;align-items:center;gap:14px;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:15px 17px;box-shadow:var(--shadow)}
+.chat-avatar{width:48px;height:48px;border-radius:16px;font-size:1.35rem}
+.online-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);
+  margin-right:4px;vertical-align:1px}
+.chat-box{display:flex;flex-direction:column;gap:10px;height:52vh;min-height:340px;overflow-y:auto;
+  background:var(--soft);border:1px solid var(--border);border-radius:22px;padding:18px;margin-top:16px}
+.chat-bubble{max-width:82%;padding:12px 16px;border-radius:18px;line-height:1.5;
+  overflow-wrap:break-word;white-space:pre-wrap}
+.chat-bubble.cs{align-self:flex-start;background:var(--surface);border:1px solid var(--border);
+  border-bottom-left-radius:6px}
+.chat-bubble.me{align-self:flex-end;background:var(--brown);color:#fff;border-bottom-right-radius:6px}
+.chat-bubble.typing{color:var(--muted);font-style:italic}
+.chat-quick{display:flex;gap:9px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
+.chat-quick::-webkit-scrollbar{display:none}
+.chat-form{display:flex;gap:10px;margin-top:10px}
+.chat-form input{flex:1;min-width:0;padding:14px 17px;border:1px solid var(--border);
+  border-radius:16px;background:var(--surface);font:inherit;outline:none}
+.chat-form input:focus{border-color:var(--brown)}
+.chat-form .btn{flex-shrink:0}
