@@ -1379,9 +1379,18 @@ function viewChatCS(){
     const typing = document.createElement("div");
     typing.className = "chat-bubble cs typing"; typing.textContent = "CS sedang mengetik…";
     box.appendChild(typing); box.scrollTop = box.scrollHeight;
-    setTimeout(() => {
-      msgs.push({ from:"cs", text:csReply(clean) }); save(); render();
-    }, 900);
+    /* Coba CS AI di server Vercel (/api/chat). Kalau belum aktif
+       (mis. dibuka dari GitHub Pages), pakai balasan otomatis lokal. */
+    (async () => {
+      let reply = null;
+      try {
+        const r = await fetch("/api/chat", { method:"POST",
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify({ messages: msgs.slice(-12) }) });
+        if(r.ok){ const d = await r.json(); reply = d.reply || null; }
+      } catch(e) { /* offline / bukan Vercel */ }
+      msgs.push({ from:"cs", text: reply || csReply(clean) }); save(); render();
+    })();
   };
   render();
   $("#chatForm").addEventListener("submit", e => {
