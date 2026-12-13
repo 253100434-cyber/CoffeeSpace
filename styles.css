@@ -380,3 +380,35 @@ p,h1,h2,h3{overflow-wrap:break-word}
   .profile-menu-item{padding:14px 15px;gap:12px}
   .pm-icon{width:42px;height:42px}
 }
+
+/* Halaman filter: bagian berkelompok, chip pilihan, tombol hasil */
+.filter-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.filter-head .btn{flex-shrink:0;margin-top:6px}
+.filter-section{margin-bottom:16px;padding:20px}
+.filter-section h3{font-size:1.08rem;letter-spacing:-.01em}
+.filter-section .muted{margin:3px 0 14px}
+.filter-chips{display:flex;flex-wrap:wrap;gap:10px}
+.filter-chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--border);
+  background:var(--surface);border-radius:999px;padding:11px 17px;font-weight:600;transition:.15s}
+.filter-chip .fc-check{display:none;font-weight:800}
+.filter-chip.active{background:var(--brown);border-color:var(--brown);color:#fff}
+.filter-chip.active .fc-check{display:inline}
+.filter-toggle{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:16px;
+  background:var(--soft);border:1.5px solid transparent;border-radius:18px;padding:14px 16px}
+.filter-toggle.active{border-color:var(--brown)}
+.filter-toggle .pm-icon{background:#fff}
+.switch{flex-shrink:0;width:50px;height:29px;border-radius:999px;background:#d8cbbd;
+  padding:3px;transition:.2s;display:flex}
+.switch span{width:23px;height:23px;border-radius:50%;background:#fff;transition:.2s;
+  box-shadow:0 1px 4px rgba(48,37,30,.3)}
+.filter-toggle.active .switch{background:var(--green);justify-content:flex-end}
+.filter-row-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.filter-value{background:var(--soft);color:var(--brown);font-weight:800;border-radius:999px;padding:6px 14px}
+.range-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;font-weight:600;margin-top:6px}
+.filter-actions{position:sticky;bottom:86px;margin-top:20px}
+.filter-actions .btn{box-shadow:0 12px 28px rgba(76,51,35,.3);padding:16px}
+@media (min-width:861px){.filter-actions{bottom:20px}}
+@media (max-width:560px){
+  .filter-section{padding:17px}
+  .filter-chip{padding:10px 15px}
+}

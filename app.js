@@ -376,36 +376,86 @@ function viewPencarian(){
 }
 
 function viewFilter(){
-  app.innerHTML = `<div class="narrow">
+  const catIcons = { kerja:"💻", terbuka:"🌿", tenang:"🍃" };
+  const resultCount = () => applyFilters(SHOPS).length;
+  app.innerHTML = `<div class="narrow filter-page">
     <a class="back" href="#/pencarian">← Pencarian</a>
-    <h1 style="font-size:1.9rem;letter-spacing:-.02em">Filter</h1>
-    <p class="muted">Sesuaikan dengan suasana yang kamu cari.</p>
-    <h3 style="margin-top:24px">Suasana</h3>
-    <div class="filter-grid">
-      ${CATS.slice(1).map(([v,l])=>`<button type="button" class="filter-opt${filters.cats.includes(v)?" active":""}" data-fcat="${v}">${l}</button>`).join("")}
-      <button type="button" class="filter-opt${filters.availableOnly?" active":""}" id="availOpt">Ada meja tersedia</button>
+    <div class="filter-head">
+      <div>
+        <h1 class="page-title" style="margin-bottom:4px">Filter</h1>
+        <p class="muted" style="margin:0">Sesuaikan dengan suasana yang kamu cari.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="resetFilter" type="button">Atur ulang</button>
     </div>
-    <div class="field"><label for="distRange">Jarak maksimal: <span id="distVal">${filters.maxDist} km</span></label>
-      <input type="range" id="distRange" min="1" max="5" step="0.5" value="${filters.maxDist}"></div>
-    <div class="field"><label for="ratingSel">Penilaian minimal</label>
-      <select id="ratingSel">
-        ${[0,4.6,4.7,4.8,4.9].map(r=>`<option value="${r}"${filters.minRating===r?" selected":""}>${r===0?"Semua penilaian":"★ "+String(r).replace(".",",")+" ke atas"}</option>`).join("")}
-      </select></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn btn-primary" id="applyFilter" type="button">Terapkan filter</button>
-      <button class="btn btn-ghost" id="resetFilter" type="button">Atur ulang</button>
+
+    <section class="panel filter-section">
+      <h3>Suasana</h3>
+      <p class="muted small">Bisa pilih lebih dari satu.</p>
+      <div class="filter-chips">
+        ${CATS.slice(1).map(([v,l])=>`
+          <button type="button" class="filter-chip${filters.cats.includes(v)?" active":""}" data-fcat="${v}">
+            <span>${catIcons[v] || "☕"}</span>${l}<span class="fc-check">✓</span>
+          </button>`).join("")}
+      </div>
+      <button type="button" class="filter-toggle${filters.availableOnly?" active":""}" id="availOpt" aria-pressed="${filters.availableOnly}">
+        <span class="pm-icon">🪑</span>
+        <span class="pm-text"><strong>Ada meja tersedia</strong><small>Hanya tampilkan yang masih punya meja kosong</small></span>
+        <span class="switch"><span></span></span>
+      </button>
+    </section>
+
+    <section class="panel filter-section">
+      <div class="filter-row-head">
+        <h3>Jarak maksimal</h3>
+        <span class="filter-value" id="distVal">${String(filters.maxDist).replace(".",",")} km</span>
+      </div>
+      <input type="range" id="distRange" min="1" max="5" step="0.5" value="${filters.maxDist}">
+      <div class="range-scale"><span>1 km</span><span>3 km</span><span>5 km</span></div>
+    </section>
+
+    <section class="panel filter-section">
+      <h3>Penilaian minimal</h3>
+      <p class="muted small">Dari ulasan pengunjung.</p>
+      <div class="filter-chips">
+        ${[0,4.6,4.7,4.8,4.9].map(r=>`
+          <button type="button" class="filter-chip${filters.minRating===r?" active":""}" data-rating="${r}">
+            ${r===0 ? "Semua" : "★ " + String(r).replace(".",",") + "+"}
+          </button>`).join("")}
+      </div>
+    </section>
+
+    <div class="filter-actions">
+      <button class="btn btn-primary btn-block" id="applyFilter" type="button">
+        Lihat <span id="filterCount">${resultCount()}</span> coffee shop
+      </button>
     </div>
   </div>`;
+  const refreshCount = () => { $("#filterCount").textContent = resultCount(); };
   app.querySelectorAll("[data-fcat]").forEach(b => b.addEventListener("click", () => {
     const v = b.dataset.fcat;
     filters.cats = filters.cats.includes(v) ? filters.cats.filter(c=>c!==v) : [...filters.cats, v];
-    b.classList.toggle("active");
+    b.classList.toggle("active"); refreshCount();
   }));
-  $("#availOpt").addEventListener("click", e => { filters.availableOnly = !filters.availableOnly; e.currentTarget.classList.toggle("active"); });
-  $("#distRange").addEventListener("input", e => { filters.maxDist = parseFloat(e.target.value); $("#distVal").textContent = filters.maxDist + " km"; });
-  $("#ratingSel").addEventListener("change", e => filters.minRating = parseFloat(e.target.value));
+  $("#availOpt").addEventListener("click", e => {
+    filters.availableOnly = !filters.availableOnly;
+    e.currentTarget.classList.toggle("active");
+    e.currentTarget.setAttribute("aria-pressed", filters.availableOnly);
+    refreshCount();
+  });
+  $("#distRange").addEventListener("input", e => {
+    filters.maxDist = parseFloat(e.target.value);
+    $("#distVal").textContent = String(filters.maxDist).replace(".",",") + " km";
+    refreshCount();
+  });
+  app.querySelectorAll("[data-rating]").forEach(b => b.addEventListener("click", () => {
+    filters.minRating = parseFloat(b.dataset.rating);
+    app.querySelectorAll("[data-rating]").forEach(x => x.classList.toggle("active", x === b));
+    refreshCount();
+  }));
   $("#applyFilter").addEventListener("click", () => location.hash = "#/pencarian");
-  $("#resetFilter").addEventListener("click", () => { filters = {cats:[],maxDist:5,minRating:0,availableOnly:false}; viewFilter(); });
+  $("#resetFilter").addEventListener("click", () => {
+    filters = {cats:[],maxDist:5,minRating:0,availableOnly:false}; viewFilter();
+  });
 }
 
 /* Galeri foto detail: bisa digeser (swipe/drag), tombol ‹ ›, titik, dan jalan sendiri. */
