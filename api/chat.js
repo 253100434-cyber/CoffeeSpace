@@ -27,6 +27,18 @@ Aturan:
 - Jangan meminta kata sandi, kode OTP, atau data kartu dari pengguna.`;
 
 async function askGroq(history) {
+  const models = process.env.GROQ_MODEL
+    ? [process.env.GROQ_MODEL]
+    : ["llama-3.1-8b-instant", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"];
+  let lastError = null;
+  for (const model of models) {
+    try { return await askGroqModel(history, model); }
+    catch (e) { lastError = e; }
+  }
+  throw lastError;
+}
+
+async function askGroqModel(history, model) {
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -34,7 +46,7 @@ async function askGroq(history) {
       Authorization: "Bearer " + process.env.GROQ_API_KEY,
     },
     body: JSON.stringify({
-      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      model,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         ...history.map(m => ({
