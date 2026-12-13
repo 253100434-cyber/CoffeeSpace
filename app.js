@@ -349,14 +349,59 @@ function viewFilter(){
   $("#resetFilter").addEventListener("click", () => { filters = {cats:[],maxDist:5,minRating:0,availableOnly:false}; viewFilter(); });
 }
 
+/* Galeri foto detail: bisa digeser (swipe/drag), tombol ‹ ›, titik, dan jalan sendiri. */
+let galleryTimer = null;
+function bindGallery(total){
+  const box = $("#detailGallery"), track = $("#galleryTrack");
+  if(!box || !track || total < 2) return;
+  const count = $("#galleryCount"), dots = [...box.querySelectorAll("[data-slide]")];
+  let idx = 0, startX = null, deltaX = 0;
+  const go = i => {
+    idx = (i + total) % total;
+    track.style.transform = `translateX(-${idx*100}%)`;
+    count.textContent = `▦ ${idx+1} / ${total}`;
+    dots.forEach((d,j)=>d.classList.toggle("active", j===idx));
+  };
+  const stopAuto = () => { if(galleryTimer){ clearInterval(galleryTimer); galleryTimer = null; } };
+  const startAuto = () => { stopAuto(); galleryTimer = setInterval(()=>{ if(document.body.contains(box)) go(idx+1); else stopAuto(); }, 4000); };
+  $("#galleryPrev").addEventListener("click", ()=>{ go(idx-1); startAuto(); });
+  $("#galleryNext").addEventListener("click", ()=>{ go(idx+1); startAuto(); });
+  dots.forEach(d=>d.addEventListener("click", ()=>{ go(parseInt(d.dataset.slide,10)); startAuto(); }));
+  box.addEventListener("pointerdown", e=>{ startX = e.clientX; deltaX = 0; stopAuto(); box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e=>{ if(startX!==null) deltaX = e.clientX - startX; });
+  const endDrag = () => {
+    if(startX===null) return;
+    if(deltaX < -40) go(idx+1); else if(deltaX > 40) go(idx-1);
+    startX = null; deltaX = 0; startAuto();
+  };
+  box.addEventListener("pointerup", endDrag);
+  box.addEventListener("pointercancel", endDrag);
+  box.addEventListener("mouseenter", stopAuto);
+  box.addEventListener("mouseleave", startAuto);
+  startAuto();
+}
+
 function viewDetail(id){
   const s = shopById(id); draft.shopId = s.id;
   const fav = favorites.includes(s.id);
+  const slides = [
+    {img:s.img, label:"Tampak depan", pos:"50% 50%", filter:"none"},
+    ...["A1","A3","B1","A2","B4","A4","B3"].map(tn=>{ const v=viewOf(tn);
+      return {img:v.img, label:"Meja "+tn+" · "+v.title, pos:v.pos, filter:v.filter}; }),
+  ];
   app.innerHTML = `<div class="wrap">
     <a class="back" href="#/beranda">← Detail coffee shop</a>
     <div class="detail-grid">
       <div>
-        <div class="gallery"><img src="${s.img}" alt="Foto ${esc(s.name)}"><span class="count">▦ 1 / 8</span></div>
+        <div class="gallery" id="detailGallery" aria-label="Galeri foto ${esc(s.name)}">
+          <div class="gallery-track" id="galleryTrack">
+            ${slides.map((sl,i)=>`<figure class="gallery-slide"><img src="${sl.img}" alt="${esc(sl.label)} — ${esc(s.name)}" draggable="false" style="object-position:${sl.pos};filter:${sl.filter}"><figcaption class="gallery-cap">${esc(sl.label)}</figcaption></figure>`).join("")}
+          </div>
+          <button class="gallery-btn prev" id="galleryPrev" type="button" aria-label="Foto sebelumnya">‹</button>
+          <button class="gallery-btn next" id="galleryNext" type="button" aria-label="Foto berikutnya">›</button>
+          <div class="gallery-dots" id="galleryDots">${slides.map((_,i)=>`<button type="button" data-slide="${i}" aria-label="Ke foto ${i+1}" class="${i===0?"active":""}"></button>`).join("")}</div>
+          <span class="count" id="galleryCount">▦ 1 / ${slides.length}</span>
+        </div>
         <div class="panel" style="margin-top:20px">
           <h3>${esc(s.tagline)}</h3>
           <p class="muted">${esc(s.desc)}</p>
@@ -390,6 +435,7 @@ function viewDetail(id){
       </aside>
     </div>
   </div>`;
+  bindGallery(slides.length);
   $("#favBtn").addEventListener("click", () => {
     favorites = fav ? favorites.filter(f=>f!==s.id) : [...favorites, s.id];
     store.set("favorites", favorites);
