@@ -1013,17 +1013,36 @@ function viewBerhasil(code){
 
 /* Belum masuk: arahkan ke login/daftar, bukan tampilkan akun contoh. */
 function viewBelumMasuk(title){
-  app.innerHTML = `<div class="narrow">
-    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">${esc(title)}</h1>
-    <div class="empty">
-      <div style="font-size:2.6rem;line-height:1">👤</div>
-      <h3 style="margin-top:12px">Kamu belum masuk</h3>
-      <p>Masuk atau daftar akun dulu untuk melihat ${esc(title.toLowerCase())} dan melanjutkan booking.</p>
-      <div style="display:grid;gap:10px;max-width:360px;margin:18px auto 0">
-        <a class="btn btn-primary btn-block" href="#/masuk">Masuk</a>
-        <a class="btn btn-ghost btn-block" href="#/daftar">Daftar akun</a>
+  const benefits = [
+    ["🎟","Booking tersimpan","Lihat dan kelola booking mejamu"],
+    ["♥","Coffee shop favorit","Simpan tempat kesukaanmu"],
+    ["🔔","Notifikasi","Kabar booking langsung ke akunmu"],
+  ];
+  app.innerHTML = `<div class="narrow profile-page">
+    <h1 class="page-title">${esc(title)}</h1>
+    <section class="profile-card guest-card">
+      <div class="profile-top">
+        <div class="avatar profile-avatar">☕</div>
+        <div class="profile-id">
+          <h2>Halo, penikmat kopi!</h2>
+          <p>Masuk untuk melihat ${esc(title.toLowerCase())} dan melanjutkan booking.</p>
+        </div>
       </div>
-    </div>
+      <div class="guest-actions">
+        <a class="btn guest-btn-primary" href="#/masuk">Masuk</a>
+        <a class="btn guest-btn-ghost" href="#/daftar">Daftar gratis</a>
+      </div>
+    </section>
+
+    <h3 class="profile-group-title">Keuntungan punya akun</h3>
+    <nav class="profile-menu">
+      ${benefits.map(b => `
+        <div class="profile-menu-item">
+          <span class="pm-icon">${b[0]}</span>
+          <span class="pm-text"><strong>${b[1]}</strong><small>${b[2]}</small></span>
+        </div>`).join("")}
+    </nav>
+    <p class="muted small profile-version">Satu akun bisa dipakai di HP dan laptop.</p>
   </div>`;
 }
 function requireAuth(nextHash){

@@ -476,3 +476,11 @@ p,h1,h2,h3{overflow-wrap:break-word}
   .auth-form{padding:28px 22px 30px}
   .auth-form h1{font-size:1.6rem}
 }
+
+/* Profil saat belum masuk */
+.guest-card .profile-avatar{font-size:1.6rem}
+.guest-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:22px}
+.guest-btn-primary{background:#fff;color:var(--brown-dark);font-weight:800;padding:14px}
+.guest-btn-ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);
+  color:#fff;font-weight:700;padding:14px}
+@media (max-width:560px){.guest-actions{grid-template-columns:1fr}}
