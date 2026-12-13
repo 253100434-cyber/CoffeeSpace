@@ -334,3 +334,7 @@ p,h1,h2,h3{overflow-wrap:break-word}
   .auth-btn{max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .brand{flex-shrink:0}
 }
+
+/* Tombol aksi: teks rata tengah, tidak mepet kiri di HP */
+.btn{text-align:center}
+@media (max-width:560px){.btn{padding:13px 16px}}

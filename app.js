@@ -611,7 +611,7 @@ function viewPilihMeja(id){
           : `<button class="btn btn-ghost btn-block" type="button" disabled>Meja ${preview[0]} penuh pada jam ini — coba meja lain</button>`}
       </div>
     </section>
-    <a class="btn btn-primary btn-block" style="margin-top:18px" href="#/pesan-menu/${s.id}">Lanjutkan · Meja ${esc(draft.table)} (${esc(viewOf(draft.table).title)}) → Pesan Menu</a>
+    <a class="btn btn-primary btn-block" style="margin-top:18px" href="#/pesan-menu/${s.id}">Lanjutkan ke Pesan Menu →</a>
     <p class="muted small" style="text-align:center">Langkah berikutnya: pesan makanan &amp; minuman sekalian, atau lewati saja.</p>
   </div>`;
   app.querySelectorAll("[data-area]").forEach(b=>b.addEventListener("click",()=>{
