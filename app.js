@@ -1030,36 +1030,54 @@ function viewProfil(){
   if(!user){ viewBelumMasuk("Profil saya"); return; }
   const name = user.name;
   const email = user.email;
-  const phone = user.phone || "—";
-  const initials = name.split(" ").map(w=>w[0]).slice(0,3).join("").toUpperCase();
+  const phone = user.phone || "";
+  const initials = name.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
   const active = bookings.filter(b=>b.status!=="dibatalkan").length;
   const visits = bookings.filter(b=>b.status==="selesai").length;
-  app.innerHTML = `<div class="narrow">
-    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Profil saya</h1>
-    <div class="panel">
-      <div class="profile-head"><div class="avatar">${esc(initials)}</div>
-        <div><h2 style="font-size:1.3rem">${esc(name)}</h2>
-        <p class="muted" style="margin:3px 0">${esc(email)}<br>${esc(phone)}</p></div></div>
-      <div class="stats">
-        <div class="stat"><strong>${active}</strong><span class="muted small">Booking aktif</span></div>
-        <div class="stat"><strong>${visits}</strong><span class="muted small">Kunjungan</span></div>
-        <div class="stat"><strong>${favorites.length}</strong><span class="muted small">Favorit</span></div>
+  const unread = unreadNotifCount();
+  const menuItem = (href, icon, title, sub, badge) => `
+    <a class="profile-menu-item" href="${href}">
+      <span class="pm-icon">${icon}</span>
+      <span class="pm-text"><strong>${title}</strong><small>${sub}</small></span>
+      ${badge ? `<span class="count-badge">${badge}</span>` : ""}
+      <span class="pm-chev">›</span>
+    </a>`;
+  app.innerHTML = `<div class="narrow profile-page">
+    <h1 class="page-title">Profil saya</h1>
+    <section class="profile-card">
+      <div class="profile-top">
+        <div class="avatar profile-avatar">${esc(initials)}</div>
+        <div class="profile-id">
+          <h2>${esc(name)}</h2>
+          <p>${esc(email)}</p>
+          ${phone ? `<p>${esc(phone)}</p>` : ""}
+        </div>
+        <a class="profile-edit" href="#/data-pribadi" aria-label="Ubah data pribadi">✎</a>
       </div>
-    </div>
-    <div class="menu-list" style="margin-top:18px">
-      <a href="#/data-pribadi"><span>👤 Data pribadi</span><span class="muted">›</span></a>
-      <a href="#/favorit"><span>♥ Coffee shop favorit</span><span class="count-badge">${favorites.length}</span></a>
-      <a href="#/notifikasi"><span>🔔 Notifikasi</span>${unreadNotifCount() ? `<span class="count-badge">${unreadNotifCount()}</span>` : `<span class="muted">›</span>`}</a>
-      <a href="#/bantuan"><span>？ Pusat bantuan</span><span class="muted">›</span></a>
-      <a href="#/tentang"><span>ℹ Tentang CoffeeSpace</span><span class="muted">›</span></a>
-      ${user
-        ? `<button type="button" id="logoutBtn"><span style="color:var(--terra);font-weight:600">Keluar dari akun</span><span class="muted">›</span></button>`
-        : `<a href="#/masuk"><span style="color:var(--brown);font-weight:600">Masuk / daftar akun</span><span class="muted">›</span></a>`}
-    </div>
-    <p class="muted small" style="text-align:center;margin-top:20px">CoffeeSpace 1.0 · Ruang untuk kopi dan cerita.</p>
+      <div class="profile-stats">
+        <a href="#/booking"><strong>${active}</strong><span>Booking aktif</span></a>
+        <a href="#/riwayat"><strong>${visits}</strong><span>Kunjungan</span></a>
+        <a href="#/favorit"><strong>${favorites.length}</strong><span>Favorit</span></a>
+      </div>
+    </section>
+
+    <h3 class="profile-group-title">Akun saya</h3>
+    <nav class="profile-menu">
+      ${menuItem("#/data-pribadi","👤","Data pribadi","Nama, nomor HP, dan kata sandi")}
+      ${menuItem("#/favorit","♥","Coffee shop favorit","Tempat yang kamu simpan", favorites.length || "")}
+      ${menuItem("#/notifikasi","🔔","Notifikasi","Info booking dan kabar terbaru", unread || "")}
+    </nav>
+
+    <h3 class="profile-group-title">Lainnya</h3>
+    <nav class="profile-menu">
+      ${menuItem("#/bantuan","？","Pusat bantuan","Pertanyaan yang sering ditanyakan")}
+      ${menuItem("#/tentang","ℹ","Tentang CoffeeSpace","Kenali aplikasi ini lebih dekat")}
+    </nav>
+
+    <button type="button" id="logoutBtn" class="profile-logout">Keluar dari akun</button>
+    <p class="muted small profile-version">CoffeeSpace 1.0 · Ruang untuk kopi dan cerita.</p>
   </div>`;
-  const lo = $("#logoutBtn");
-  if(lo) lo.addEventListener("click", async () => {
+  $("#logoutBtn").addEventListener("click", async () => {
     if(sb) await sb.auth.signOut();
     user = null; bookings = []; store.set("user", null); store.set("bookings", bookings);
     syncAuth(); toast("Sampai jumpa! 👋"); viewProfil();
