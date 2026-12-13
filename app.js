@@ -1219,11 +1219,11 @@ function viewGantiSandi(){
           <input id="otpCode" inputmode="numeric" autocomplete="one-time-code" required
             placeholder="6 digit kode" maxlength="10"></div>
         <div class="field"><label for="otpPass">Kata sandi baru</label>
-          <input id="otpPass" type="password" required minlength="6"
-            placeholder="Minimal 6 karakter" autocomplete="new-password"></div>
+          <div class="pass-wrap"><input id="otpPass" type="password" required minlength="6"
+            placeholder="Minimal 6 karakter" autocomplete="new-password"><button type="button" class="pass-eye" data-eye="otpPass" aria-label="Lihat kata sandi">👁</button></div></div>
         <div class="field"><label for="otpPass2">Ulangi kata sandi baru</label>
-          <input id="otpPass2" type="password" required minlength="6"
-            placeholder="Ketik ulang kata sandi baru" autocomplete="new-password"></div>
+          <div class="pass-wrap"><input id="otpPass2" type="password" required minlength="6"
+            placeholder="Ketik ulang kata sandi baru" autocomplete="new-password"><button type="button" class="pass-eye" data-eye="otpPass2" aria-label="Lihat kata sandi">👁</button></div></div>
         <button class="btn btn-primary btn-block" type="submit" id="otpSaveBtn">Verifikasi &amp; simpan kata sandi baru</button>
         <button class="btn btn-ghost btn-block" type="button" id="resendOtpBtn" style="margin-top:10px">Kirim ulang kode OTP</button>
       </form>
@@ -1504,7 +1504,7 @@ function viewMasuk(){
       <div class="field"><label for="liEmail">Email</label>
         <input id="liEmail" type="email" required placeholder="nama@email.com" autocomplete="email"></div>
       <div class="field"><label for="liPass">Kata sandi</label>
-        <input id="liPass" type="password" required placeholder="••••••••" autocomplete="current-password"></div>
+        <div class="pass-wrap"><input id="liPass" type="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="pass-eye" data-eye="liPass" aria-label="Lihat kata sandi">👁</button></div></div>
       <div style="text-align:right;margin:-6px 0 14px"><a href="#/reset" style="color:var(--brown);font-weight:600;font-size:.92rem">Lupa kata sandi?</a></div>
       <button class="btn btn-primary btn-block" type="submit">Masuk</button>
     </form>
@@ -1555,7 +1555,7 @@ function viewDaftar(){
       <div class="field"><label for="rgPhone">Nomor ponsel</label>
         <input id="rgPhone" inputmode="tel" placeholder="08xx xxxx xxxx" autocomplete="tel"></div>
       <div class="field"><label for="rgPass">Kata sandi</label>
-        <input id="rgPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"></div>
+        <div class="pass-wrap"><input id="rgPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"><button type="button" class="pass-eye" data-eye="rgPass" aria-label="Lihat kata sandi">👁</button></div></div>
       <button class="btn btn-primary btn-block" type="submit">Daftar akun</button>
     </form>
     <p class="muted" style="text-align:center">Sudah punya akun? <a href="#/masuk" style="color:var(--brown);font-weight:700">Masuk</a></p>
@@ -1627,7 +1627,7 @@ function viewResetBaru(){
     <form id="newPassForm" style="margin-top:20px">
       <div class="error" id="authError"></div>
       <div class="field"><label for="npPass">Kata sandi baru</label>
-        <input id="npPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"></div>
+        <div class="pass-wrap"><input id="npPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"><button type="button" class="pass-eye" data-eye="npPass" aria-label="Lihat kata sandi">👁</button></div></div>
       <button class="btn btn-primary btn-block" type="submit">Simpan kata sandi baru</button>
     </form>
   </div>`;
@@ -1692,6 +1692,17 @@ function router(){
   window.scrollTo({top:0});
 }
 $("#locationPill").addEventListener("click", () => toast("Lokasi saat ini: Bantul, Yogyakarta 📍"));
+document.addEventListener("click", e => {
+  const eye = e.target.closest("[data-eye]");
+  if(!eye) return;
+  const input = document.getElementById(eye.dataset.eye);
+  if(!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  eye.textContent = show ? "🙈" : "👁";
+  eye.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Lihat kata sandi");
+  input.focus();
+});
 window.addEventListener("hashchange", router);
 syncAuth();
 router();

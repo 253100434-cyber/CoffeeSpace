@@ -434,3 +434,10 @@ p,h1,h2,h3{overflow-wrap:break-word}
   border-radius:16px;background:var(--surface);font:inherit;outline:none}
 .chat-form input:focus{border-color:var(--brown)}
 .chat-form .btn{flex-shrink:0}
+
+/* Tombol lihat/sembunyikan kata sandi */
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:52px !important}
+.pass-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;
+  border:0;background:transparent;font-size:1.15rem;display:grid;place-items:center;border-radius:12px}
+.pass-eye:active{background:var(--soft)}
