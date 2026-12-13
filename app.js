@@ -394,8 +394,8 @@ function viewDetail(id){
   const fav = favorites.includes(s.id);
   const slides = [
     {img:s.img, label:"Tampak depan", pos:"50% 50%", filter:"none"},
-    ...["A1","A3","B1","A2","B4","A4","B3"].map(tn=>{ const v=viewOf(tn);
-      return {img:v.img, label:"Meja "+tn+" · "+v.title, pos:v.pos, filter:v.filter}; }),
+    {img:s.img, label:"Suasana coffee shop", pos:"20% 40%", filter:"brightness(1.05)"},
+    {img:s.img, label:"Sudut favorit", pos:"80% 60%", filter:"sepia(.2) saturate(1.1)"},
   ];
   app.innerHTML = `<div class="wrap">
     <a class="back" href="#/beranda">← Detail coffee shop</a>
@@ -418,14 +418,13 @@ function viewDetail(id){
             <div class="muted small">${esc(m[1])}</div></div><span class="price">${rupiah(m[2])}</span></div>`).join("")}
           <p class="muted small">Harga contoh untuk preview — makanan &amp; minuman bisa kamu pesan sekalian saat booking meja.</p>
           <h3 style="margin-top:22px">👀 View dari meja-meja kami</h3>
-          <p class="muted small">Intip dulu pemandangan dari tiap area, lalu pilih meja dengan view favoritmu saat booking.</p>
+          <p class="muted small">Pilih meja dengan view favoritmu saat booking. Foto view tiap meja menyusul.</p>
           <div class="view-gallery">
             ${["A3","A1","B4"].map(tn=>{ const v=viewOf(tn); return `
             <a class="view-card" href="#/pilih-meja/${s.id}" data-view-table="${tn}">
-              <span class="view-img"><img src="${v.img}" alt="${esc(v.title)}" style="object-position:${v.pos};filter:${v.filter}"></span>
               <span class="view-cap"><strong>Meja ${tn} · ${esc(v.title)}</strong>
               <span class="muted small">${esc(v.desc)}</span>
-              <span class="view-cta">Lihat view &amp; pilih meja →</span></span>
+              <span class="view-cta">Pilih meja ini →</span></span>
             </a>`;}).join("")}
           </div>
         </div>
@@ -535,9 +534,7 @@ function viewPilihMeja(id){
       </div>
     </div>
     <section class="view-panel" aria-label="Pratinjau view meja ${preview[0]}">
-      <div class="view-photo">
-        <img src="${pv.img}" alt="View dari meja ${preview[0]}: ${esc(pv.title)}"
-             style="object-position:${pv.pos};filter:${pv.filter}">
+      <div class="view-photo" style="min-height:56px;background:var(--soft)">
         <span class="view-badge">👀 View dari Meja ${preview[0]}</span>
         <span class="view-badge view-badge-right">${previewAvail ? (previewSelected ? "✓ Meja terpilih" : "Tersedia") : "Penuh"}</span>
       </div>
@@ -662,7 +659,6 @@ function viewKonfirmasi(id){
       <div class="summary-row"><span>👥 Pengunjung</span><strong>${draft.guests} orang</strong></div>
       <div class="summary-row"><span>🪑 Meja</span><strong>${table[0]} · ${draft.area==="dalam"?"Dalam ruang":"Luar ruang"} · ${esc(table[1])}</strong></div>
       <div class="view-mini">
-        <img src="${v.img}" alt="View dari meja ${table[0]}" style="object-position:${v.pos};filter:${v.filter}">
         <div><strong>👀 ${esc(v.title)}</strong>
           <div class="muted small">${esc(v.desc)}</div>
           <a href="#/pilih-meja/${s.id}" style="color:var(--brown);font-weight:600;font-size:.9rem">Ganti meja / lihat view lain ›</a></div>
