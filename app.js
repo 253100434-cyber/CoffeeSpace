@@ -869,21 +869,15 @@ function bindCancel(){
 }
 
 function viewRiwayat(){
-  const past = [
-    {shopId:"kohi", code:"BS-120926-A1", dateISO:"2026-09-12", time:"15.00", duration:2, guests:2, area:"dalam", table:"A1", tableNote:"Dekat bar kopi", viewTitle:"View bar kopi", name:firstName(), status:"selesai",
-     items:[{name:"Kopi Susu Gula Aren",emoji:"☕",price:18000,qty:2,subtotal:36000},{name:"Croissant Butter",emoji:"🥐",price:20000,qty:1,subtotal:20000}],
-     total:71600, paymentMethod:"QRIS", paymentStatus:"Lunas"},
-    {shopId:"omahkopi", code:"BS-280826-B2", dateISO:"2026-08-28", time:"10.00", duration:2, guests:3, area:"luar", table:"B2", tableNote:"Tepi taman", viewTitle:"View tepi taman", name:firstName(), status:"selesai",
-     items:[], total:10000, paymentMethod:"Bayar di Tempat", paymentStatus:"Bayar di tempat"},
-  ];
-  const mine = bookings.filter(b=>b.status==="dibatalkan");
+  const mine = bookings.filter(b=>b.status==="dibatalkan" || b.status==="selesai");
   app.innerHTML = `<div class="narrow">
     <h1 style="font-size:1.9rem;letter-spacing:-.02em">Riwayat</h1>
     <p class="muted">Kunjungan dan booking yang sudah lewat.</p>
-    <div style="margin-top:20px">${past.map(b=>bookingCard(b,false)).join("")}
-    ${mine.map(b=>bookingCard(b,false)).join("")}</div>
-    <div class="empty"><p>Mau mengulang kunjungan favoritmu?</p>
-      <p><a class="btn btn-primary btn-sm" href="#/detail/kohi">Booking lagi di Kohi</a></p></div>
+    ${mine.length
+      ? `<div style="margin-top:20px">${mine.map(b=>bookingCard(b,false)).join("")}</div>`
+      : `<div class="empty" style="margin-top:20px"><h3>Belum ada riwayat</h3>
+         <p>Riwayat kunjungan dan booking yang sudah lewat akan muncul di sini.</p>
+         <p><a class="btn btn-primary btn-sm" href="#/beranda">Cari coffee shop</a></p></div>`}
   </div>`;
 }
 
@@ -893,6 +887,7 @@ function viewProfil(){
   const phone = user ? (user.phone||"—") : "0812 3456 7890";
   const initials = name.split(" ").map(w=>w[0]).slice(0,3).join("").toUpperCase();
   const active = bookings.filter(b=>b.status!=="dibatalkan").length;
+  const visits = bookings.filter(b=>b.status==="selesai").length;
   app.innerHTML = `<div class="narrow">
     <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:20px">Profil saya</h1>
     <div class="panel">
@@ -901,7 +896,7 @@ function viewProfil(){
         <p class="muted" style="margin:3px 0">${esc(email)}<br>${esc(phone)}</p></div></div>
       <div class="stats">
         <div class="stat"><strong>${active}</strong><span class="muted small">Booking aktif</span></div>
-        <div class="stat"><strong>2</strong><span class="muted small">Kunjungan</span></div>
+        <div class="stat"><strong>${visits}</strong><span class="muted small">Kunjungan</span></div>
         <div class="stat"><strong>${favorites.length}</strong><span class="muted small">Favorit</span></div>
       </div>
     </div>
