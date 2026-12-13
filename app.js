@@ -177,7 +177,8 @@ function rowToBooking(r){
 async function sbLoadBookings(){
   if(!sb || !user) return;
   const { data, error } = await sb.from("bookings").select("*").order("created_at",{ascending:false});
-  if(!error && data){ bookings = data.map(rowToBooking); store.set("bookings", bookings); }
+  if(error){ toast("Gagal memuat booking dari database: " + error.message); return; }
+  if(data){ bookings = data.map(rowToBooking); store.set("bookings", bookings); }
 }
 async function sbSaveBooking(b){
   if(!sb || !user) return;
@@ -908,9 +909,12 @@ function viewPembayaran(id){
     btn.disabled = true;
     btn.textContent = method.id==="ditempat" ? "Menyimpan booking…" : "⏳ Memproses pembayaran…";
     setTimeout(() => {
+      const suffix = Math.random().toString(36).slice(2,6).toUpperCase();
       const code = "BS-" + String(selDate.getDate()).padStart(2,"0") + String(selDate.getMonth()+1).padStart(2,"0") +
-        String(selDate.getFullYear()).slice(2) + "-" + table[0];
-      const booking = { code, shopId:s.id, dateISO: selDate.toISOString().slice(0,10),
+        String(selDate.getFullYear()).slice(2) + "-" + table[0] + "-" + suffix;
+      const dateISO = selDate.getFullYear() + "-" + String(selDate.getMonth()+1).padStart(2,"0") +
+        "-" + String(selDate.getDate()).padStart(2,"0");
+      const booking = { code, shopId:s.id, dateISO,
         time:draft.time, duration:draft.duration, guests:draft.guests, area:draft.area,
         table:table[0], tableNote:table[1], viewTitle:v.title,
         name:draft.customerName || (user ? user.name : ""),
