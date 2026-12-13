@@ -1494,12 +1494,31 @@ function viewPeta(id){
 }
 
 /* ---------- auth (mock, localStorage) ---------- */
+
+function authShell(title, sub, inner){
+  return `<div class="wrap" style="padding-top:10px">
+    <div class="auth-shell">
+      <div class="auth-photo">
+        <img src="${SHOPS[0].img}" alt="Suasana coffee shop CoffeeSpace">
+        <div class="auth-photo-text">
+          <div class="brand"><span class="brand-mark">☕</span><span>Coffee<strong>Space</strong></span></div>
+          <h2>Sudut kopi favoritmu<br>sudah menunggu.</h2>
+          <p>Booking meja, lihat view-nya, dan pesan menu<br>sebelum berangkat.</p>
+        </div>
+      </div>
+      <div class="auth-form">
+        <h1>${title}</h1>
+        <p class="auth-sub">${sub}</p>
+        ${inner}
+      </div>
+    </div>
+  </div>`;
+}
+
 function viewMasuk(){
-  app.innerHTML = `<div class="auth-card">
-    <div class="brand" style="margin-bottom:16px"><span class="brand-mark">☕</span><span>Coffee<strong>Space</strong></span></div>
-    <h1>Selamat datang kembali</h1>
-    <p class="muted">Masuk untuk melihat booking dan coffee shop favoritmu.</p>
-    <form id="loginForm" style="margin-top:20px">
+  app.innerHTML = authShell("Selamat datang kembali",
+    "Masuk untuk melihat booking dan coffee shop favoritmu.", `
+    <form id="loginForm">
       <div class="error" id="authError"></div>
       <div class="field"><label for="liEmail">Email</label>
         <input id="liEmail" type="email" required placeholder="nama@email.com" autocomplete="email"></div>
@@ -1508,9 +1527,10 @@ function viewMasuk(){
       <div style="text-align:right;margin:-6px 0 14px"><a href="#/reset" style="color:var(--brown);font-weight:600;font-size:.92rem">Lupa kata sandi?</a></div>
       <button class="btn btn-primary btn-block" type="submit">Masuk</button>
     </form>
-    <p class="muted" style="text-align:center">Belum punya akun? <a href="#/daftar" style="color:var(--brown);font-weight:700">Daftar</a></p>
-    <p class="muted small" style="text-align:center">${sb ? "Akun tersimpan di database — bisa masuk dari perangkat mana pun." : "Mode demo: akun tersimpan lokal di peramban ini saja."}</p>
-  </div>`;
+    <div class="auth-divider">baru di CoffeeSpace?</div>
+    <p class="auth-alt">Belum punya akun? <a href="#/daftar">Daftar gratis</a></p>
+    <p class="auth-note">${sb ? "Akun tersimpan aman di database — bisa masuk dari perangkat mana pun." : "Mode demo: akun tersimpan lokal di peramban ini saja."}</p>
+  `);
   $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const email = $("#liEmail").value.trim(), pass = $("#liPass").value;
@@ -1542,11 +1562,9 @@ function viewMasuk(){
   });
 }
 function viewDaftar(){
-  app.innerHTML = `<div class="auth-card">
-    <div class="brand" style="margin-bottom:16px"><span class="brand-mark">☕</span><span>Coffee<strong>Space</strong></span></div>
-    <h1>Buat akun baru</h1>
-    <p class="muted">Satu akun untuk semua sudut kopi favoritmu.</p>
-    <form id="regForm" style="margin-top:20px">
+  app.innerHTML = authShell("Buat akun baru",
+    "Satu akun untuk semua sudut kopi favoritmu.", `
+    <form id="regForm">
       <div class="error" id="authError"></div>
       <div class="field"><label for="rgName">Nama lengkap</label>
         <input id="rgName" required placeholder="Nama kamu" autocomplete="name"></div>
@@ -1558,8 +1576,9 @@ function viewDaftar(){
         <div class="pass-wrap"><input id="rgPass" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"><button type="button" class="pass-eye" data-eye="rgPass" aria-label="Lihat kata sandi">👁</button></div></div>
       <button class="btn btn-primary btn-block" type="submit">Daftar akun</button>
     </form>
-    <p class="muted" style="text-align:center">Sudah punya akun? <a href="#/masuk" style="color:var(--brown);font-weight:700">Masuk</a></p>
-  </div>`;
+    <div class="auth-divider">sudah terdaftar?</div>
+    <p class="auth-alt">Sudah punya akun? <a href="#/masuk">Masuk</a></p>
+  `);
   $("#regForm").addEventListener("submit", async e => {
     e.preventDefault();
     const account = { name:$("#rgName").value.trim(), email:$("#rgEmail").value.trim(),
