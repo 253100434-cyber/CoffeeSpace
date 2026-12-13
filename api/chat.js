@@ -60,7 +60,9 @@ module.exports = async (req, res) => {
       }
     );
     if (!r.ok) {
-      res.status(502).json({ error: "AI tidak merespons (" + r.status + ")" });
+      const detail = await r.text().catch(() => "");
+      res.status(502).json({ error: "AI tidak merespons (" + r.status + ")",
+        detail: detail.slice(0, 500) });
       return;
     }
     const data = await r.json();
