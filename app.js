@@ -367,17 +367,25 @@ function bindGallery(total){
   $("#galleryPrev").addEventListener("click", ()=>{ go(idx-1); startAuto(); });
   $("#galleryNext").addEventListener("click", ()=>{ go(idx+1); startAuto(); });
   dots.forEach(d=>d.addEventListener("click", ()=>{ go(parseInt(d.dataset.slide,10)); startAuto(); }));
-  box.addEventListener("pointerdown", e=>{ startX = e.clientX; deltaX = 0; stopAuto(); box.setPointerCapture(e.pointerId); });
-  box.addEventListener("pointermove", e=>{ if(startX!==null) deltaX = e.clientX - startX; });
+  box.addEventListener("pointerdown", e=>{
+    if(e.target.closest("button")) return; /* tombol ‹ › dan titik harus tetap bisa diklik */
+    startX = e.clientX; deltaX = 0; stopAuto();
+    track.style.transition = "none";
+    try{ box.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  box.addEventListener("pointermove", e=>{
+    if(startX===null) return;
+    deltaX = e.clientX - startX;
+    track.style.transform = `translateX(calc(-${idx*100}% + ${deltaX}px))`;
+  });
   const endDrag = () => {
     if(startX===null) return;
+    track.style.transition = "";
     if(deltaX < -40) go(idx+1); else if(deltaX > 40) go(idx-1);
     startX = null; deltaX = 0; startAuto();
   };
   box.addEventListener("pointerup", endDrag);
   box.addEventListener("pointercancel", endDrag);
-  box.addEventListener("mouseenter", stopAuto);
-  box.addEventListener("mouseleave", startAuto);
   startAuto();
 }
 
