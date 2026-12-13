@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoffeeSpace — Mau ngopi di mana?</title>
+<meta name="description" content="Temukan coffee shop di sekitarmu, cek ketersediaan meja, dan booking sudut favoritmu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/beranda" aria-label="CoffeeSpace — Beranda">
+    <span class="brand-mark" aria-hidden="true">☕</span>
+    <span>Coffee<strong>Space</strong></span>
+  </a>
+  <button class="location-pill" id="locationPill" type="button" title="Lokasi saat ini">
+    <span aria-hidden="true">◎</span> Bantul, Yogyakarta <span aria-hidden="true">▾</span>
+  </button>
+  <nav class="topnav" aria-label="Navigasi utama">
+    <a href="#/beranda" data-nav="beranda">Beranda</a>
+    <a href="#/booking" data-nav="booking">Booking</a>
+    <a href="#/riwayat" data-nav="riwayat">Riwayat</a>
+    <a href="#/profil" data-nav="profil">Profil</a>
+  </nav>
+  <a class="icon-btn bell" href="#/notifikasi" aria-label="Notifikasi">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    <span class="dot" aria-hidden="true"></span>
+  </a>
+  <a class="btn btn-primary btn-sm auth-btn" href="#/masuk" id="authBtn">Masuk</a>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="footer">
+  <p><strong>CoffeeSpace</strong> · Ruang untuk kopi dan cerita.</p>
+  <p class="muted">Preview lokal dari desain Figma — data coffee shop &amp; booking masih contoh (mock).</p>
+</footer>
+
+<nav class="bottomnav" aria-label="Navigasi bawah">
+  <a href="#/beranda" data-nav="beranda"><span aria-hidden="true">⌂</span>Beranda</a>
+  <a href="#/booking" data-nav="booking"><span aria-hidden="true">▦</span>Booking</a>
+  <a href="#/riwayat" data-nav="riwayat"><span aria-hidden="true">◷</span>Riwayat</a>
+  <a href="#/profil" data-nav="profil"><span aria-hidden="true">○</span>Profil</a>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
