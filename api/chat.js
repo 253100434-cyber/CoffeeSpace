@@ -1,7 +1,8 @@
 /* Customer Service AI CoffeeSpace (Vercel Serverless Function).
-   Butuh Environment Variable di Vercel: GEMINI_API_KEY
-   (gratis dari https://aistudio.google.com/apikey).
-   Opsional: GEMINI_MODEL (default gemini-2.0-flash).
+   Environment Variable di Vercel (pilih salah satu):
+   - GROQ_API_KEY   : gratis dari https://console.groq.com/keys (disarankan)
+   - GEMINI_API_KEY : dari https://aistudio.google.com/apikey
+   Opsional: GROQ_MODEL / GEMINI_MODEL.
    Kunci API hanya ada di server Vercel, tidak pernah dikirim ke browser. */
 
 const SYSTEM_PROMPT = `Kamu adalah Customer Service CoffeeSpace, aplikasi booking meja coffee shop di Bantul & Yogyakarta.
@@ -25,14 +26,64 @@ Aturan:
 - Kalau pertanyaan di luar CoffeeSpace atau kamu tidak yakin, arahkan dengan sopan ke email halo@coffeespace.id.
 - Jangan meminta kata sandi, kode OTP, atau data kartu dari pengguna.`;
 
+async function askGroq(history) {
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + process.env.GROQ_API_KEY,
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        ...history.map(m => ({
+          role: m.from === "me" ? "user" : "assistant",
+          content: String(m.text || "").slice(0, 1000),
+        })),
+      ],
+      temperature: 0.6,
+      max_tokens: 400,
+    }),
+  });
+  if (!r.ok) throw new Error("Groq " + r.status + ": " + (await r.text()).slice(0, 300));
+  const data = await r.json();
+  return (((data.choices || [])[0] || {}).message || {}).content?.trim();
+}
+
+async function askGemini(history) {
+  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": process.env.GEMINI_API_KEY,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: history.map(m => ({
+          role: m.from === "me" ? "user" : "model",
+          parts: [{ text: String(m.text || "").slice(0, 1000) }],
+        })),
+        generationConfig: { temperature: 0.6, maxOutputTokens: 400 },
+      }),
+    }
+  );
+  if (!r.ok) throw new Error("Gemini " + r.status + ": " + (await r.text()).slice(0, 300));
+  const data = await r.json();
+  return (((data.candidates || [])[0] || {}).content || {}).parts
+    ?.map(p => p.text || "").join("").trim();
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
     return;
   }
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: "GEMINI_API_KEY belum diatur di Vercel" });
+  if (!process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY) {
+    res.status(503).json({ error: "Kunci API AI belum diatur di Vercel" });
     return;
   }
   try {
@@ -42,38 +93,15 @@ module.exports = async (req, res) => {
       res.status(400).json({ error: "messages kosong" });
       return;
     }
-    const contents = history.map(m => ({
-      role: m.from === "me" ? "user" : "model",
-      parts: [{ text: String(m.text || "").slice(0, 1000) }],
-    }));
-    const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.6, maxOutputTokens: 400 },
-        }),
-      }
-    );
-    if (!r.ok) {
-      const detail = await r.text().catch(() => "");
-      res.status(502).json({ error: "AI tidak merespons (" + r.status + ")",
-        detail: detail.slice(0, 500) });
-      return;
-    }
-    const data = await r.json();
-    const text = (((data.candidates || [])[0] || {}).content || {}).parts
-      ?.map(p => p.text || "").join("").trim();
-    if (!text) {
+    const reply = process.env.GROQ_API_KEY
+      ? await askGroq(history)
+      : await askGemini(history);
+    if (!reply) {
       res.status(502).json({ error: "AI memberi jawaban kosong" });
       return;
     }
-    res.status(200).json({ reply: text });
+    res.status(200).json({ reply });
   } catch (e) {
-    res.status(500).json({ error: "Terjadi kesalahan di server chat" });
+    res.status(502).json({ error: "AI tidak merespons", detail: String(e.message || e).slice(0, 400) });
   }
 };
