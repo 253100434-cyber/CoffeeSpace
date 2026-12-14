@@ -1697,6 +1697,14 @@ function setNav(route){
 function router(){
   const parts = (location.hash.replace(/^#\//,"") || "beranda").split("/");
   const route = parts[0], arg = parts[1];
+  /* Wajib masuk dulu sebelum membuka beranda dan halaman lainnya.
+     Hanya halaman masuk/daftar/reset yang boleh dibuka tanpa akun. */
+  const WAJIB_MASUK = !["masuk","daftar","daftar-berhasil","reset","reset-baru"].includes(route);
+  if(WAJIB_MASUK && !user){
+    if(route !== "beranda") store.set("afterLogin", location.hash);
+    if(location.hash !== "#/masuk"){ location.hash = "#/masuk"; return; }
+    viewMasuk(); return;
+  }
   setNav(route);
   switch(route){
     case "beranda": viewBeranda(); break;
