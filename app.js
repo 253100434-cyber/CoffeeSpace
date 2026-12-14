@@ -1520,6 +1520,7 @@ async function viewAdmin(){
         <p>Panel barista · ${esc(user.email)}</p>
       </div>
       <span class="admin-live"><i></i> Live</span>
+      <a class="admin-exit" href="#/admin-pengaturan">⚙ Pengaturan</a>
       <button class="admin-exit" id="adminLogout" type="button" style="background:none;cursor:pointer;font:inherit">Keluar akun</button>
     </header>
     <div id="adminStats"></div>
@@ -1625,6 +1626,76 @@ async function viewAdmin(){
       if(location.hash.startsWith("#/admin")){ toast("Ada perubahan booking 🔔"); load(); }
     })
     .subscribe();
+}
+
+
+async function viewAdminPengaturan(){
+  if(!user){ location.hash = "#/admin"; return; }
+  app.innerHTML = `<div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-logo">🧑‍🍳</div>
+      <div><h1>CoffeeSpace Admin</h1><p>Panel barista · ${esc(user.email)}</p></div>
+      <span class="admin-live"><i></i> Live</span>
+      <a class="admin-exit" href="#/admin">← Booking</a>
+    </header>
+    <h2 style="color:#fff;margin:22px 0 4px">Pengaturan</h2>
+    <p class="muted" style="margin:0 0 18px">Atur akun barista dan panel ini.</p>
+    <div id="adminSettingsBody" style="display:grid;gap:16px;max-width:640px">
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:14px">👤 Data akun</h3>
+        <form id="adminProfileForm">
+          <div class="field"><label for="adName" style="color:#e8dccf">Nama</label>
+            <input id="adName" value="${esc(user.name||"")}" placeholder="Nama barista"></div>
+          <div class="field"><label for="adPhone" style="color:#e8dccf">Nomor ponsel</label>
+            <input id="adPhone" inputmode="tel" value="${esc(user.phone||"")}" placeholder="08xx xxxx xxxx"></div>
+          <div class="field"><label style="color:#e8dccf">Email</label>
+            <input value="${esc(user.email)}" disabled></div>
+          <button class="btn btn-primary" type="submit">Simpan perubahan</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:8px">🔐 Keamanan</h3>
+        <p class="muted" style="margin:0 0 14px">Ganti kata sandi memerlukan kode OTP yang dikirim ke email akun ini.</p>
+        <a class="btn btn-ghost" href="#/ganti-sandi">Ganti kata sandi</a>
+      </section>
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:8px">🔔 Panel barista</h3>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer">
+          <span>Suara notifikasi booking baru
+            <small class="muted" style="display:block">Bunyi singkat saat booking masuk</small></span>
+          <input type="checkbox" id="adSound" ${store.get("adminSound", true) ? "checked" : ""}
+            style="width:22px;height:22px;accent-color:var(--brown)">
+        </label>
+      </section>
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:8px">🎟 Kode undangan</h3>
+        <p class="muted" style="margin:0">Kode undangan admin dikelola pemilik coffee shop di database
+          dan tidak ditampilkan di panel ini demi keamanan. Karyawan baru mendaftar sebagai
+          Admin coffee shop memakai kode tersebut.</p>
+      </section>
+      <button class="btn btn-danger" id="adminLogout2" type="button">Keluar dari akun</button>
+    </div>
+  </div>`;
+  $("#adminProfileForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#adName").value.trim(), phone = $("#adPhone").value.trim();
+    if(sb){
+      const { error } = await sb.auth.updateUser({ data:{ name, phone } });
+      if(error){ toast("Gagal menyimpan: " + error.message); return; }
+    }
+    user.name = name; user.phone = phone; store.set("user", user); syncAuth();
+    toast("Data akun tersimpan ✅");
+  });
+  $("#adSound").addEventListener("change", e => {
+    store.set("adminSound", e.target.checked);
+    toast(e.target.checked ? "Suara notifikasi menyala 🔔" : "Suara notifikasi mati 🔕");
+  });
+  $("#adminLogout2").addEventListener("click", async () => {
+    if(sb) await sb.auth.signOut();
+    user = null; store.set("user", null); store.set("isAdmin", null);
+    bookings = []; syncAuth(); toast("Sampai jumpa! 👋");
+    location.hash = "#/masuk";
+  });
 }
 
 function viewPeta(id){
@@ -1925,10 +1996,10 @@ function router(){
   }
   /* KHUSUS_BARISTA: akun admin tidak bisa membuka halaman customer. */
   if(user && store.get("isAdmin", null) === user.email &&
-     route !== "admin" && route !== "reset-baru"){
+     route !== "admin" && route !== "admin-pengaturan" && route !== "ganti-sandi" && route !== "reset-baru"){
     if(location.hash !== "#/admin"){ location.hash = "#/admin"; return; }
   }
-  document.body.classList.toggle("admin-mode", route === "admin");
+  document.body.classList.toggle("admin-mode", route === "admin" || route === "admin-pengaturan");
   setNav(route);
   switch(route){
     case "beranda": viewBeranda(); break;
@@ -1946,6 +2017,7 @@ function router(){
     case "profil": viewProfil(); break;
     case "notifikasi": viewNotifikasi(); break;
     case "admin": viewAdmin(); break;
+    case "admin-pengaturan": viewAdminPengaturan(); break;
     case "data-pribadi": viewDataPribadi(); break;
     case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;
