@@ -43,10 +43,10 @@ const SHOPS = [
 
 const CATS = [["semua","Semua"],["kerja","Untuk kerja"],["terbuka","Ruang terbuka"],["tenang","Suasana tenang"]];
 const TABLES = {
-  dalam:[["A1","Dekat bar kopi",2,true],["A2","Tengah ruang",4,false],["A3","Dekat jendela",2,true],
-         ["A4","Sudut baca",2,false],["A5","Dekat stopkontak",4,true],["A6","Dekat pintu",2,false]],
-  luar:[["B1","Di bawah pohon",4,true],["B2","Tepi taman",2,true],["B3","Dekat kolam",4,false],
-        ["B4","Sudut teras",2,true],["B5","Meja komunal",6,false],["B6","Dekat panggung",4,false]],
+  dalam:[["A1","Dekat bar kopi",2,true],["A2","Tengah ruang",4,true],["A3","Dekat jendela",2,true],
+         ["A4","Sudut baca",2,true],["A5","Dekat stopkontak",4,true],["A6","Dekat pintu",2,true]],
+  luar:[["B1","Di bawah pohon",4,true],["B2","Tepi taman",2,true],["B3","Dekat kolam",4,true],
+        ["B4","Sudut teras",2,true],["B5","Meja komunal",6,true],["B6","Dekat panggung",4,true]],
 };
 const TIMES = [["10.00",8],["11.00",6],["13.00",0],["14.00",0],["15.00",6],["16.00",4],["17.00",5],["19.00",7]];
 
