@@ -1526,7 +1526,13 @@ async function viewAdmin(){
     <div id="adminFilters"></div>
     <div id="adminBody"><div class="empty"><h3>Memuat booking…</h3></div></div>
   </div>`;
-  const lo = $("#adminLogout"); if(lo) lo.addEventListener("click", doLogout);
+  const lo = $("#adminLogout");
+  if(lo) lo.addEventListener("click", async () => {
+    if(sb) await sb.auth.signOut();
+    user = null; store.set("user", null); store.set("isAdmin", null);
+    bookings = []; syncAuth(); toast("Sampai jumpa! 👋");
+    location.hash = "#/masuk";
+  });
   if(!sb){
     $("#adminBody").innerHTML = `<div class="empty"><h3>Database belum tersambung</h3>
       <p>Halaman admin membutuhkan database Supabase.</p></div>`;
