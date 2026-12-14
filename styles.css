@@ -562,3 +562,43 @@ body.admin-mode #app{min-height:100vh}
   .admin-stat{padding:14px 8px}
   #adminBody .panel{padding:17px}
 }
+
+/* ===== Penyegaran tampilan: lebih hangat & menarik ===== */
+body{background:
+  radial-gradient(900px 420px at 85% -80px, rgba(214,178,140,.35), transparent 60%),
+  radial-gradient(700px 380px at -120px 240px, rgba(155,180,150,.28), transparent 60%),
+  linear-gradient(180deg,#faf6ef 0%,#f8f5f0 320px)}
+.topbar{background:rgba(250,246,239,.85);box-shadow:0 6px 24px rgba(76,51,35,.06)}
+.brand-mark{background:linear-gradient(145deg,#7a563d,#4c3323);
+  box-shadow:0 6px 14px rgba(76,51,35,.35)}
+.hero{padding:44px 0 10px}
+.hero h1{font-size:clamp(2.2rem,5.4vw,3.5rem);line-height:1.08}
+.eyebrow{background:#fff;border:1px solid var(--border);border-radius:999px;
+  padding:7px 14px;width:fit-content;box-shadow:0 4px 14px rgba(76,51,35,.07)}
+.searchbar{border-radius:999px;padding:7px 7px 7px 22px;
+  box-shadow:0 14px 34px rgba(76,51,35,.13);border-color:#e2d5c4}
+.searchbar:focus-within{border-color:var(--brown);
+  box-shadow:0 16px 38px rgba(76,51,35,.18)}
+.btn-primary{background:linear-gradient(145deg,#7a563d,#54382a);
+  box-shadow:0 10px 22px rgba(76,51,35,.28)}
+.btn-primary:hover{background:linear-gradient(145deg,#6d4c34,#46301f)}
+.btn{transition:transform .18s ease, box-shadow .18s ease, background .18s ease}
+.btn:active{transform:translateY(0) scale(.99)}
+.chip{box-shadow:0 3px 10px rgba(76,51,35,.05);transition:.18s}
+.chip:hover{border-color:#cdb9a4;transform:translateY(-1px)}
+.chip.active{background:linear-gradient(145deg,#7a563d,#54382a);border-color:transparent;
+  box-shadow:0 8px 18px rgba(76,51,35,.28)}
+.card{border-radius:24px;transition:transform .22s ease, box-shadow .22s ease}
+.card:hover{transform:translateY(-5px);box-shadow:0 22px 44px rgba(76,51,35,.16)}
+.card .photo{transition:transform .4s ease}
+.card:hover .photo{transform:scale(1.04)}
+.list-row{border-radius:22px;transition:transform .2s ease, box-shadow .2s ease}
+.list-row:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(76,51,35,.14)}
+.panel{border-radius:22px;box-shadow:0 12px 30px rgba(76,51,35,.07)}
+.section-head h2{font-size:1.55rem}
+.badge{font-weight:700}
+.bottomnav{box-shadow:0 -8px 28px rgba(76,51,35,.10)}
+@media (max-width:640px){
+  .hero{padding:26px 0 6px}
+  .card:hover,.list-row:hover{transform:none}
+}
