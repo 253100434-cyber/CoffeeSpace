@@ -134,6 +134,7 @@ create policy "admin mengubah semua booking"
                    and (a.shop_id is null or a.shop_id = bookings.shop_id)));
 
 -- Status menu & meja per coffee shop.
+alter table public.shop_state drop constraint if exists shop_state_singleton;
 alter table public.shop_state add column if not exists shop_id text;
 update public.shop_state set shop_id = 'kohi' where shop_id is null;
 insert into public.shop_state (id, shop_id) values
