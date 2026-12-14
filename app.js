@@ -200,6 +200,17 @@ async function isAdminUser(){
   adminCheckCache = { email:user.email, value };
   return value;
 }
+async function claimPendingAdmin(){
+  const code = store.get("pendingAdminCode", null);
+  if(!sb || !user || !code) return false;
+  const { data, error } = await sb.rpc("claim_admin", { invite_code: code });
+  if(!error && data === true){
+    store.set("pendingAdminCode", null);
+    adminCheckCache = { email:user.email, value:true };
+    return true;
+  }
+  return false;
+}
 async function sbInitAuth(){
   if(!sb){ authChecked = true; router(); return; }
   const { data } = await sb.auth.getSession();
@@ -208,6 +219,7 @@ async function sbInitAuth(){
   store.set("user", user);
   if(user) await sbLoadBookings();
   syncAuth();
+  if(user) await claimPendingAdmin();
   if(user && await isAdminUser() &&
      ["", "#/", "#/beranda", "#/masuk", "#/daftar"].includes(location.hash)){
     location.hash = "#/admin";
@@ -1720,6 +1732,15 @@ function viewDaftar(){
     "Satu akun untuk semua sudut kopi favoritmu.", `
     <form id="regForm">
       <div class="error" id="authError"></div>
+      <div class="role-pick" role="radiogroup" aria-label="Daftar sebagai">
+        <label><input type="radio" name="rgRole" value="customer" checked>👤 Customer
+          <small>Booking meja &amp; pesan menu</small></label>
+        <label><input type="radio" name="rgRole" value="admin">🧑‍🍳 Admin coffee shop
+          <small>Khusus karyawan, pakai kode undangan</small></label>
+      </div>
+      <div class="field" id="rgCodeWrap" hidden><label for="rgCode">Kode undangan coffee shop</label>
+        <input id="rgCode" placeholder="Kode dari pemilik coffee shop" autocomplete="off">
+        <small class="muted">Kode ini hanya diberikan pemilik kepada karyawan coffee shop.</small></div>
       <div class="field"><label for="rgName">Nama lengkap</label>
         <input id="rgName" required placeholder="Nama kamu" autocomplete="name"></div>
       <div class="field"><label for="rgEmail">Email</label>
@@ -1733,10 +1754,22 @@ function viewDaftar(){
     <div class="auth-divider">sudah terdaftar?</div>
     <p class="auth-alt">Sudah punya akun? <a href="#/masuk">Masuk</a></p>
   `);
+  document.querySelectorAll('input[name="rgRole"]').forEach(r =>
+    r.addEventListener("change", () => {
+      $("#rgCodeWrap").hidden =
+        document.querySelector('input[name="rgRole"]:checked').value !== "admin";
+    }));
   $("#regForm").addEventListener("submit", async e => {
     e.preventDefault();
     const account = { name:$("#rgName").value.trim(), email:$("#rgEmail").value.trim(),
       phone:$("#rgPhone").value.trim(), password:$("#rgPass").value };
+    const role = document.querySelector('input[name="rgRole"]:checked').value;
+    const inviteCode = $("#rgCode").value.trim();
+    if(role === "admin" && !inviteCode){
+      const err = $("#authError");
+      err.textContent = "Masukkan kode undangan dari pemilik coffee shop dulu, ya.";
+      err.classList.add("show"); return;
+    }
     if(sb){
       const { data, error } = await sb.auth.signUp({ email:account.email, password:account.password,
         options:{ data:{ name:account.name, phone:account.phone },
@@ -1744,11 +1777,21 @@ function viewDaftar(){
       if(error){
         const err = $("#authError"); err.textContent = error.message; err.classList.add("show"); return;
       }
+      if(role === "admin") store.set("pendingAdminCode", inviteCode);
       if(!data.session){
         toast("Akun dibuat! Cek email kamu untuk konfirmasi, lalu masuk ya ✉️");
         location.hash = "#/masuk"; return;
       }
       user = sbUser(data.user); store.set("user", user); syncAuth();
+      if(role === "admin" && await claimPendingAdmin()){
+        toast(`Selamat datang, ${firstName()}! Akun admin aktif 🧑‍🍳`);
+        location.hash = "#/admin"; return;
+      }
+      if(role === "admin"){
+        const err = $("#authError");
+        err.textContent = "Kode undangan tidak cocok. Akunmu dibuat sebagai customer; minta kode yang benar ke pemilik coffee shop.";
+        err.classList.add("show");
+      }
       const next = store.get("afterLogin", null); store.set("afterLogin", null);
       location.hash = next || "#/daftar-berhasil";
       return;
