@@ -522,3 +522,6 @@ body.admin-mode .topbar,body.admin-mode .bottomnav,body.admin-mode .footer{displ
   .admin-stats{grid-template-columns:repeat(2,1fr)}
   .admin-live{margin-left:0}
 }
+
+.pm-q{display:grid;place-items:center;width:100%;height:100%;line-height:1;
+  font-size:1.25rem;font-weight:800;color:var(--brown);transform:translateY(-1px)}

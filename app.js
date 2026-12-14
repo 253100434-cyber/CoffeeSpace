@@ -1156,7 +1156,7 @@ function viewProfil(){
 
     <h3 class="profile-group-title">Lainnya</h3>
     <nav class="profile-menu">
-      ${menuItem("#/bantuan","？","Pusat bantuan","Pertanyaan yang sering ditanyakan")}
+      ${menuItem("#/bantuan","<span class=\"pm-q\">?</span>","Pusat bantuan","Pertanyaan yang sering ditanyakan")}
       ${menuItem("#/tentang","ℹ","Tentang CoffeeSpace","Kenali aplikasi ini lebih dekat")}
       ${menuItem("#/admin","🧑‍🍳","Admin barista","Lihat booking yang masuk (khusus admin)")}
     </nav>
