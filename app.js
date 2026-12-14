@@ -111,6 +111,22 @@ const MENU = [
 ];
 const menuById = id => MENU.find(m=>m.id===id);
 
+/* Status menu habis & meja terisi, diatur admin lewat panel barista. */
+let shopState = { menuOff:[], tableOccupied:[] };
+async function loadShopState(){
+  if(!sb) return;
+  const { data } = await sb.from("shop_state").select("*").eq("id",1).maybeSingle();
+  if(data) shopState = { menuOff:data.menu_off||[], tableOccupied:data.table_occupied||[] };
+}
+async function saveShopState(){
+  if(!sb){ toast("Database belum tersambung"); return false; }
+  const { error } = await sb.from("shop_state")
+    .update({ menu_off:shopState.menuOff, table_occupied:shopState.tableOccupied,
+              updated_at:new Date().toISOString() }).eq("id",1);
+  if(error){ toast("Gagal menyimpan: " + error.message); await loadShopState(); return false; }
+  return true;
+}
+
 /* Metode pembayaran (mock/front-end saja — tidak ada transaksi sungguhan). */
 const PAY_METHODS = [
   {id:"qris", group:"Instan", icon:"▦", name:"QRIS", desc:"Pindai kode QR dari aplikasi bank / e-wallet apa pun"},
@@ -219,6 +235,7 @@ async function sbInitAuth(){
   user = sbUser(data && data.session ? data.session.user : null);
   authChecked = true;
   store.set("user", user);
+  await loadShopState();
   if(user) await sbLoadBookings();
   syncAuth();
   if(user) await claimPendingAdmin();
@@ -641,12 +658,12 @@ function viewPilihMeja(id){
   const s = shopById(id); draft.shopId = s.id;
   const selDate = dateOptions()[draft.dateIdx];
   const tables = TABLES[draft.area];
-  const availCount = a => TABLES[a].filter(t=>t[3]).length;
+  const availCount = a => TABLES[a].filter(t=>t[3] && !shopState.tableOccupied.includes(t[0])).length;
   /* Meja yang sedang dipratinjau view-nya (boleh meja penuh, untuk dilihat dulu) */
   if(!tables.some(t=>t[0]===draft.previewTable)) draft.previewTable = draft.table;
   const preview = tables.find(t=>t[0]===draft.previewTable) || tables[0];
   const pv = viewOf(preview[0]);
-  const previewAvail = preview[3];
+  const previewAvail = preview[3] && !shopState.tableOccupied.includes(preview[0]);
   const previewSelected = draft.table === preview[0];
   app.innerHTML = `<div class="narrow">
     <a class="back" href="#/ketersediaan/${s.id}">← Pilih meja &amp; view</a>
@@ -660,7 +677,7 @@ function viewPilihMeja(id){
     </div>
     <div class="floor">
       <div class="floor-label">${draft.area==="dalam" ? "BAR KOPI &nbsp;·&nbsp; JENDELA →" : "TAMAN &nbsp;·&nbsp; AREA TERBUKA"}</div>
-      <div class="tables">${tables.map(([name,note,seats,avail])=>{
+      <div class="tables">${tables.map(([name,note,seats,avail0])=>{ const avail = avail0 && !shopState.tableOccupied.includes(name);
         const state = !avail ? "full" : (draft.table===name ? "selected" : "available");
         const label = !avail ? "Penuh" : (draft.table===name ? "Dipilih" : "Tersedia");
         return `<button type="button" class="table-btn ${state}${draft.previewTable===name?" previewing":""}" data-table="${name}"
@@ -699,7 +716,7 @@ function viewPilihMeja(id){
   </div>`;
   app.querySelectorAll("[data-area]").forEach(b=>b.addEventListener("click",()=>{
     draft.area=b.dataset.area;
-    const first = TABLES[draft.area].find(t=>t[3]);
+    const first = TABLES[draft.area].find(t=>t[3] && !shopState.tableOccupied.includes(t[0]));
     draft.table = first ? first[0] : "";
     draft.previewTable = draft.table;
     viewPilihMeja(id);
@@ -707,7 +724,7 @@ function viewPilihMeja(id){
   app.querySelectorAll("[data-table]").forEach(b=>b.addEventListener("click",()=>{
     draft.previewTable = b.dataset.table;
     const t = TABLES[draft.area].find(x=>x[0]===draft.previewTable);
-    if(t && t[3]) draft.table = draft.previewTable; /* meja tersedia: langsung dipilih + view tampil */
+    if(t && t[3] && !shopState.tableOccupied.includes(t[0])) draft.table = draft.previewTable; /* meja tersedia: langsung dipilih + view tampil */
     viewPilihMeja(id);
     const panel = app.querySelector(".view-panel");
     if(panel) panel.scrollIntoView({behavior:"smooth", block:"nearest"});
@@ -732,16 +749,17 @@ function viewPesanMenu(id){
       ${MENU_CATS.map(([v,l])=>`<button type="button" class="chip${draft.menuCat===v?" active":""}" data-menucat="${v}">${l}</button>`).join("")}
     </div>
     <div class="panel" style="margin-top:8px">
-      ${items.map(m=>{ const qty = draft.order[m.id]||0; return `
-      <div class="menu-order-item">
+      ${items.map(m=>{ const qty = draft.order[m.id]||0;
+        const habis = shopState.menuOff.includes(m.id); return `
+      <div class="menu-order-item" ${habis ? 'style="opacity:.55"' : ""}>
         <div class="menu-emoji" aria-hidden="true">${m.emoji}</div>
         <div style="flex:1;min-width:0"><strong>${esc(m.name)}</strong>
           <div class="muted small">${esc(m.desc)}</div>
-          <div class="price">${rupiah(m.price)}</div></div>
+          <div class="price">${habis ? "Habis" : rupiah(m.price)}</div></div>
         <div class="qty-ctrl" aria-label="Jumlah ${esc(m.name)}">
           <button type="button" data-dec="${m.id}" ${qty===0?"disabled":""} aria-label="Kurangi ${esc(m.name)}">−</button>
           <span class="qty-num">${qty}</span>
-          <button type="button" data-inc="${m.id}" aria-label="Tambah ${esc(m.name)}">+</button>
+          <button type="button" data-inc="${m.id}" ${habis ? "disabled" : ""} aria-label="Tambah ${esc(m.name)}">+</button>
         </div>
       </div>`;}).join("")}
     </div>
@@ -1525,6 +1543,7 @@ async function viewAdmin(){
         <p>Panel barista · ${esc(user.email)}</p>
       </div>
       <span class="admin-live"><i></i> Live</span>
+      <a class="admin-exit" href="#/admin-kelola">🍽 Menu &amp; meja</a>
       <a class="admin-exit" href="#/admin-pengaturan">⚙ Pengaturan</a>
       <button class="admin-exit" id="adminLogout" type="button" style="background:none;cursor:pointer;font:inherit">Keluar akun</button>
     </header>
@@ -1714,6 +1733,73 @@ async function viewAdminPengaturan(){
     bookings = []; syncAuth(); toast("Sampai jumpa! 👋");
     location.hash = "#/masuk";
   });
+}
+
+
+async function viewAdminKelola(){
+  if(!user){ location.hash = "#/admin"; return; }
+  await loadShopState();
+  const menuRow = m => {
+    const habis = shopState.menuOff.includes(m.id);
+    return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+      <span style="font-size:1.3rem">${m.emoji}</span>
+      <span style="flex:1;min-width:0"><strong style="color:#fff">${esc(m.name)}</strong>
+        <small class="muted" style="display:block">${rupiah(m.price)} · ${habis ? "Habis" : "Tersedia"}</small></span>
+      <button type="button" class="btn btn-sm ${habis ? "btn-primary" : "btn-ghost"}"
+        data-menu-toggle="${m.id}">${habis ? "Tandai ada" : "Tandai habis"}</button>
+    </div>`;
+  };
+  const tableRow = ([name,note,seats]) => {
+    const terisi = shopState.tableOccupied.includes(name);
+    return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+      <span style="width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:800;
+        background:${terisi ? "rgba(200,120,100,.25)" : "rgba(140,190,150,.22)"};color:#fff">${name}</span>
+      <span style="flex:1;min-width:0"><strong style="color:#fff">Meja ${name}</strong>
+        <small class="muted" style="display:block">${esc(note)} · ${seats} kursi · ${terisi ? "Ada orangnya" : "Kosong"}</small></span>
+      <button type="button" class="btn btn-sm ${terisi ? "btn-primary" : "btn-ghost"}"
+        data-table-toggle="${name}">${terisi ? "Tandai kosong" : "Tandai terisi"}</button>
+    </div>`;
+  };
+  app.innerHTML = `<div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-logo">🧑‍🍳</div>
+      <div><h1>CoffeeSpace Admin</h1><p>Panel barista · ${esc(user.email)}</p></div>
+      <span class="admin-live"><i></i> Live</span>
+      <a class="admin-exit" href="#/admin">← Booking</a>
+    </header>
+    <h2 style="color:#fff;margin:22px 0 4px">Kelola menu &amp; meja</h2>
+    <p class="muted" style="margin:0 0 18px">Tandai menu yang habis dan meja yang sedang ada orangnya.
+      Perubahan langsung terlihat customer saat memilih menu dan meja.</p>
+    <div style="display:grid;gap:16px;max-width:720px">
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:6px">🍽 Ketersediaan menu</h3>
+        ${MENU_CATS.map(([cat,label]) => `
+          <p class="muted small" style="margin:14px 0 2px;font-weight:700">${label}</p>
+          ${MENU.filter(m=>m.cat===cat).map(menuRow).join("")}`).join("")}
+      </section>
+      <section class="panel">
+        <h3 style="color:#fff;margin-bottom:6px">🪑 Keadaan meja</h3>
+        <p class="muted small" style="margin:14px 0 2px;font-weight:700">Dalam ruang</p>
+        ${TABLES.dalam.map(tableRow).join("")}
+        <p class="muted small" style="margin:14px 0 2px;font-weight:700">Luar ruang</p>
+        ${TABLES.luar.map(tableRow).join("")}
+      </section>
+    </div>
+  </div>`;
+  app.querySelectorAll("[data-menu-toggle]").forEach(b =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.menuToggle;
+      shopState.menuOff = shopState.menuOff.includes(id)
+        ? shopState.menuOff.filter(x=>x!==id) : [...shopState.menuOff, id];
+      if(await saveShopState()){ toast("Status menu diperbarui ✅"); viewAdminKelola(); }
+    }));
+  app.querySelectorAll("[data-table-toggle]").forEach(b =>
+    b.addEventListener("click", async () => {
+      const name = b.dataset.tableToggle;
+      shopState.tableOccupied = shopState.tableOccupied.includes(name)
+        ? shopState.tableOccupied.filter(x=>x!==name) : [...shopState.tableOccupied, name];
+      if(await saveShopState()){ toast("Keadaan meja diperbarui ✅"); viewAdminKelola(); }
+    }));
 }
 
 function viewPeta(id){
@@ -2014,10 +2100,10 @@ function router(){
   }
   /* KHUSUS_BARISTA: akun admin tidak bisa membuka halaman customer. */
   if(user && store.get("isAdmin", null) === user.email &&
-     route !== "admin" && route !== "admin-pengaturan" && route !== "ganti-sandi" && route !== "reset-baru"){
+     route !== "admin" && route !== "admin-pengaturan" && route !== "admin-kelola" && route !== "ganti-sandi" && route !== "reset-baru"){
     if(location.hash !== "#/admin"){ location.hash = "#/admin"; return; }
   }
-  document.body.classList.toggle("admin-mode", route === "admin" || route === "admin-pengaturan" || (route === "ganti-sandi" && user && store.get("isAdmin", null) === user.email));
+  document.body.classList.toggle("admin-mode", route.startsWith("admin") || (route === "ganti-sandi" && user && store.get("isAdmin", null) === user.email));
   setNav(route);
   switch(route){
     case "beranda": viewBeranda(); break;
@@ -2036,6 +2122,7 @@ function router(){
     case "notifikasi": viewNotifikasi(); break;
     case "admin": viewAdmin(); break;
     case "admin-pengaturan": viewAdminPengaturan(); break;
+    case "admin-kelola": viewAdminKelola(); break;
     case "data-pribadi": viewDataPribadi(); break;
     case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;

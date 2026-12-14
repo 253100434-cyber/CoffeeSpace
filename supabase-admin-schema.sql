@@ -68,3 +68,26 @@ grant execute on function public.claim_admin(text) to authenticated;
 -- GANTI kode di bawah ini dengan kode undangan rahasia coffee shop kamu:
 insert into public.invite_codes (code) values ('KODE_UNDANGAN_KAMU')
 on conflict (code) do nothing;
+
+-- ===== Status menu & meja (diatur admin/barista) =====
+create table if not exists public.shop_state (
+  id int primary key default 1,
+  menu_off text[] not null default '{}',
+  table_occupied text[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  constraint shop_state_singleton check (id = 1)
+);
+insert into public.shop_state (id) values (1) on conflict (id) do nothing;
+alter table public.shop_state enable row level security;
+grant select on public.shop_state to anon, authenticated;
+grant update on public.shop_state to authenticated;
+
+drop policy if exists "semua bisa melihat status menu meja" on public.shop_state;
+create policy "semua bisa melihat status menu meja"
+  on public.shop_state for select using (true);
+
+drop policy if exists "admin mengubah status menu meja" on public.shop_state;
+create policy "admin mengubah status menu meja"
+  on public.shop_state for update
+  using (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'))
+  with check (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'));
