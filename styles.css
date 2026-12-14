@@ -532,3 +532,12 @@ body.admin-mode .topbar,body.admin-mode .bottomnav,body.admin-mode .footer{displ
 .role-pick label small{display:block;font-weight:500;color:var(--muted);margin-top:3px;font-size:.78rem}
 .role-pick input{position:absolute;opacity:0;pointer-events:none}
 .role-pick label:has(input:checked){border-color:var(--brown);background:var(--soft)}
+
+body.admin-mode #app{min-height:100vh}
+.admin-shell .empty h3{color:#fff}
+@media (max-width:640px){
+  .admin-shell{padding:0 14px 44px}
+  .admin-topbar{gap:11px}
+  .admin-topbar h1{font-size:1.18rem}
+  .admin-exit{padding:7px 12px}
+}

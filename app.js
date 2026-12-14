@@ -1495,7 +1495,21 @@ function viewNotifikasi(){
 /* ---------- halaman admin/barista ---------- */
 let adminChannel = null;
 async function viewAdmin(){
-  if(!user){ viewBelumMasuk("Admin barista"); return; }
+  if(!user){
+    app.innerHTML = `<div class="admin-shell">
+      <header class="admin-topbar">
+        <div class="admin-logo">🧑‍🍳</div>
+        <div><h1>CoffeeSpace Admin</h1><p>Panel barista</p></div>
+      </header>
+      <div class="empty" style="margin-top:28px">
+        <div style="font-size:2.4rem;line-height:1">🔒</div>
+        <h3 style="margin-top:12px;color:#fff">Masuk dulu, ya</h3>
+        <p>Panel barista hanya bisa dibuka setelah masuk dengan akun admin coffee shop.</p>
+        <a class="btn btn-primary" href="#/masuk" style="margin-top:14px">Masuk sebagai admin</a>
+      </div>
+    </div>`;
+    return;
+  }
   app.innerHTML = `<div class="admin-shell">
     <header class="admin-topbar">
       <div class="admin-logo">🧑‍🍳</div>
