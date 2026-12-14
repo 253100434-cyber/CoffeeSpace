@@ -198,6 +198,7 @@ async function isAdminUser(){
   const { data } = await sb.from("admins").select("email").eq("email", user.email);
   const value = !!(data && data.length);
   adminCheckCache = { email:user.email, value };
+  store.set("isAdmin", value ? user.email : null);
   return value;
 }
 async function claimPendingAdmin(){
@@ -207,6 +208,7 @@ async function claimPendingAdmin(){
   if(!error && data === true){
     store.set("pendingAdminCode", null);
     adminCheckCache = { email:user.email, value:true };
+    store.set("isAdmin", user.email);
     return true;
   }
   return false;
@@ -1518,12 +1520,13 @@ async function viewAdmin(){
         <p>Panel barista · ${esc(user.email)}</p>
       </div>
       <span class="admin-live"><i></i> Live</span>
-      <a class="admin-exit" href="#/beranda">Keluar panel</a>
+      <button class="admin-exit" id="adminLogout" type="button" style="background:none;cursor:pointer;font:inherit">Keluar akun</button>
     </header>
     <div id="adminStats"></div>
     <div id="adminFilters"></div>
     <div id="adminBody"><div class="empty"><h3>Memuat booking…</h3></div></div>
   </div>`;
+  const lo = $("#adminLogout"); if(lo) lo.addEventListener("click", doLogout);
   if(!sb){
     $("#adminBody").innerHTML = `<div class="empty"><h3>Database belum tersambung</h3>
       <p>Halaman admin membutuhkan database Supabase.</p></div>`;
@@ -1913,6 +1916,11 @@ function router(){
     if(route !== "beranda" && !callbackEmail) store.set("afterLogin", location.hash);
     if(location.hash !== "#/masuk"){ location.hash = "#/masuk"; return; }
     viewMasuk(); return;
+  }
+  /* KHUSUS_BARISTA: akun admin tidak bisa membuka halaman customer. */
+  if(user && store.get("isAdmin", null) === user.email &&
+     route !== "admin" && route !== "reset-baru"){
+    if(location.hash !== "#/admin"){ location.hash = "#/admin"; return; }
   }
   document.body.classList.toggle("admin-mode", route === "admin");
   setNav(route);
