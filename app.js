@@ -1623,7 +1623,20 @@ async function viewAdmin(){
   if(adminChannel) sb.removeChannel(adminChannel);
   adminChannel = sb.channel("admin-bookings")
     .on("postgres_changes", { event:"*", schema:"public", table:"bookings" }, () => {
-      if(location.hash.startsWith("#/admin")){ toast("Ada perubahan booking 🔔"); load(); }
+      if(location.hash.startsWith("#/admin")){
+        toast("Ada perubahan booking 🔔");
+        if(store.get("adminSound", true)){
+          try{
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+            g.gain.setValueAtTime(.15, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .5);
+            o.start(); o.stop(ctx.currentTime + .5);
+          }catch(e){}
+        }
+        load();
+      }
     })
     .subscribe();
 }
