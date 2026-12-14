@@ -191,6 +191,15 @@ async function sbUpdateBookingStatus(code, status){
   if(!sb || !user) return;
   await sb.from("bookings").update({status}).eq("user_id", user.id).eq("code", code);
 }
+let adminCheckCache = { email:null, value:false };
+async function isAdminUser(){
+  if(!sb || !user) return false;
+  if(adminCheckCache.email === user.email) return adminCheckCache.value;
+  const { data } = await sb.from("admins").select("email").eq("email", user.email);
+  const value = !!(data && data.length);
+  adminCheckCache = { email:user.email, value };
+  return value;
+}
 async function sbInitAuth(){
   if(!sb){ authChecked = true; router(); return; }
   const { data } = await sb.auth.getSession();
@@ -198,7 +207,12 @@ async function sbInitAuth(){
   authChecked = true;
   store.set("user", user);
   if(user) await sbLoadBookings();
-  syncAuth(); router();
+  syncAuth();
+  if(user && await isAdminUser() &&
+     ["", "#/", "#/beranda", "#/masuk", "#/daftar"].includes(location.hash)){
+    location.hash = "#/admin";
+  }
+  router();
   sb.auth.onAuthStateChange(async (event, session) => {
     if(event === "PASSWORD_RECOVERY"){ location.hash = "#/reset-baru"; }
     user = sbUser(session ? session.user : null);
@@ -1682,6 +1696,10 @@ function viewMasuk(){
       user = sbUser(data.user); store.set("user", user);
       await sbLoadBookings(); syncAuth();
       const next = store.get("afterLogin", null); store.set("afterLogin", null);
+      if(await isAdminUser()){
+        toast(`Halo, ${firstName()}! Selamat bertugas 🧑‍🍳`);
+        location.hash = "#/admin"; return;
+      }
       toast(`Halo lagi, ${firstName()}! 👋`); location.hash = next || "#/beranda";
       return;
     }
