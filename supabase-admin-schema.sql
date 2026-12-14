@@ -91,3 +91,67 @@ create policy "admin mengubah status menu meja"
   on public.shop_state for update
   using (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'))
   with check (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'));
+
+-- ===== Admin per coffee shop =====
+alter table public.admins add column if not exists shop_id text;
+alter table public.invite_codes add column if not exists shop_id text;
+
+-- Kode undangan menentukan coffee shop adminnya (null = semua coffee shop).
+create or replace function public.claim_admin(invite_code text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  user_email text := auth.jwt()->>'email';
+  code_shop text;
+begin
+  if user_email is null then return false; end if;
+  select shop_id into code_shop from public.invite_codes where code = invite_code;
+  if not found then return false; end if;
+  insert into public.admins (email, shop_id) values (user_email, code_shop)
+  on conflict (email) do update set shop_id = excluded.shop_id;
+  return true;
+end;
+$$;
+
+-- Admin hanya melihat/mengubah booking coffee shop-nya (shop_id null = semua).
+drop policy if exists "admin melihat semua booking" on public.bookings;
+create policy "admin melihat semua booking"
+  on public.bookings for select
+  using (exists (select 1 from public.admins a
+                 where a.email = auth.jwt()->>'email'
+                   and (a.shop_id is null or a.shop_id = bookings.shop_id)));
+drop policy if exists "admin mengubah semua booking" on public.bookings;
+create policy "admin mengubah semua booking"
+  on public.bookings for update
+  using (exists (select 1 from public.admins a
+                 where a.email = auth.jwt()->>'email'
+                   and (a.shop_id is null or a.shop_id = bookings.shop_id)))
+  with check (exists (select 1 from public.admins a
+                 where a.email = auth.jwt()->>'email'
+                   and (a.shop_id is null or a.shop_id = bookings.shop_id)));
+
+-- Status menu & meja per coffee shop.
+alter table public.shop_state add column if not exists shop_id text;
+update public.shop_state set shop_id = 'kohi' where shop_id is null;
+insert into public.shop_state (id, shop_id) values
+  (2,'28coffee'),(3,'kopiteduh'),(4,'ruangsenja'),(5,'omahkopi'),(6,'terasara')
+on conflict (id) do nothing;
+drop policy if exists "admin mengubah status menu meja" on public.shop_state;
+create policy "admin mengubah status menu meja"
+  on public.shop_state for update
+  using (exists (select 1 from public.admins a
+                 where a.email = auth.jwt()->>'email'
+                   and (a.shop_id is null or a.shop_id = shop_state.shop_id)))
+  with check (exists (select 1 from public.admins a
+                 where a.email = auth.jwt()->>'email'
+                   and (a.shop_id is null or a.shop_id = shop_state.shop_id)));
+
+-- Panji hanya admin Kohi Coffee House & Space:
+update public.admins set shop_id = 'kohi'
+where email in (
+  select email from auth.users
+  where raw_user_meta_data->>'name' ilike '%panji%'
+);

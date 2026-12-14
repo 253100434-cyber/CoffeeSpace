@@ -113,17 +113,22 @@ const menuById = id => MENU.find(m=>m.id===id);
 
 /* Status menu habis & meja terisi, diatur admin lewat panel barista. */
 let shopState = { menuOff:[], tableOccupied:[] };
-async function loadShopState(){
+let shopStateShopId = "kohi";
+async function loadShopState(shopId){
+  shopStateShopId = shopId || shopStateShopId || "kohi";
   if(!sb) return;
-  const { data } = await sb.from("shop_state").select("*").eq("id",1).maybeSingle();
-  if(data) shopState = { menuOff:data.menu_off||[], tableOccupied:data.table_occupied||[] };
+  const { data } = await sb.from("shop_state").select("*")
+    .eq("shop_id", shopStateShopId).maybeSingle();
+  shopState = data
+    ? { menuOff:data.menu_off||[], tableOccupied:data.table_occupied||[] }
+    : { menuOff:[], tableOccupied:[] };
 }
 async function saveShopState(){
   if(!sb){ toast("Database belum tersambung"); return false; }
   const { error } = await sb.from("shop_state")
     .update({ menu_off:shopState.menuOff, table_occupied:shopState.tableOccupied,
-              updated_at:new Date().toISOString() }).eq("id",1);
-  if(error){ toast("Gagal menyimpan: " + error.message); await loadShopState(); return false; }
+              updated_at:new Date().toISOString() }).eq("shop_id", shopStateShopId);
+  if(error){ toast("Gagal menyimpan: " + error.message); await loadShopState(shopStateShopId); return false; }
   return true;
 }
 
@@ -211,8 +216,9 @@ let adminCheckCache = { email:null, value:false };
 async function isAdminUser(){
   if(!sb || !user) return false;
   if(adminCheckCache.email === user.email) return adminCheckCache.value;
-  const { data } = await sb.from("admins").select("email").eq("email", user.email);
+  const { data } = await sb.from("admins").select("email,shop_id").eq("email", user.email);
   const value = !!(data && data.length);
+  store.set("adminShopId", value ? (data[0].shop_id || null) : null);
   adminCheckCache = { email:user.email, value };
   store.set("isAdmin", value ? user.email : null);
   return value;
@@ -656,6 +662,7 @@ function viewKetersediaan(id){
 
 function viewPilihMeja(id){
   const s = shopById(id); draft.shopId = s.id;
+  if(shopStateShopId !== s.id){ loadShopState(s.id).then(()=>{ if(location.hash.startsWith("#/pilih-meja")) viewPilihMeja(id); }); }
   const selDate = dateOptions()[draft.dateIdx];
   const tables = TABLES[draft.area];
   const availCount = a => TABLES[a].filter(t=>t[3] && !shopState.tableOccupied.includes(t[0])).length;
@@ -735,6 +742,7 @@ function viewPilihMeja(id){
 
 function viewPesanMenu(id){
   const s = shopById(id); draft.shopId = s.id;
+  if(shopStateShopId !== s.id){ loadShopState(s.id).then(()=>{ if(location.hash.startsWith("#/pesan-menu")) viewPesanMenu(id); }); }
   const selDate = dateOptions()[draft.dateIdx];
   const t = calcTotals(draft.order);
   const itemCount = t.items.reduce((a,i)=>a+i.qty,0);
@@ -1540,7 +1548,7 @@ async function viewAdmin(){
       <div class="admin-logo">🧑‍🍳</div>
       <div>
         <h1>CoffeeSpace Admin</h1>
-        <p>Panel barista · ${esc(user.email)}</p>
+        <p>Panel barista${store.get("adminShopId",null) ? " · " + esc(shopById(store.get("adminShopId",null)).name) : ""} · ${esc(user.email)}</p>
       </div>
       <span class="admin-live"><i></i> Live</span>
       <a class="admin-exit" href="#/admin-kelola">🍽 Menu &amp; meja</a>
@@ -1738,7 +1746,8 @@ async function viewAdminPengaturan(){
 
 async function viewAdminKelola(){
   if(!user){ location.hash = "#/admin"; return; }
-  await loadShopState();
+  const myShop = store.get("adminShopId", null) || "kohi";
+  await loadShopState(myShop);
   const menuRow = m => {
     const habis = shopState.menuOff.includes(m.id);
     return `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08)">
@@ -1768,7 +1777,7 @@ async function viewAdminKelola(){
       <a class="admin-exit" href="#/admin">← Booking</a>
     </header>
     <h2 style="color:#fff;margin:22px 0 4px">Kelola menu &amp; meja</h2>
-    <p class="muted" style="margin:0 0 18px">Tandai menu yang habis dan meja yang sedang ada orangnya.
+    <p class="muted" style="margin:0 0 18px">${esc(shopById(myShop).name)} — tandai menu yang habis dan meja yang sedang ada orangnya.
       Perubahan langsung terlihat customer saat memilih menu dan meja.</p>
     <div style="display:grid;gap:16px;max-width:720px">
       <section class="panel">
