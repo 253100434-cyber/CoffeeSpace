@@ -1470,11 +1470,18 @@ function viewNotifikasi(){
 let adminChannel = null;
 async function viewAdmin(){
   if(!user){ viewBelumMasuk("Admin barista"); return; }
-  app.innerHTML = `<div class="wrap">
-    <a class="back" href="#/profil">← Profil saya</a>
-    <h1 class="page-title" style="margin-bottom:4px">Admin barista</h1>
-    <p class="muted" style="margin:0 0 20px">Booking yang masuk ke coffee shop, terbaru di atas.
-      Halaman ini memperbarui sendiri saat ada booking baru.</p>
+  app.innerHTML = `<div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-logo">🧑‍🍳</div>
+      <div>
+        <h1>CoffeeSpace Admin</h1>
+        <p>Panel barista · ${esc(user.email)}</p>
+      </div>
+      <span class="admin-live"><i></i> Live</span>
+      <a class="admin-exit" href="#/beranda">Keluar panel</a>
+    </header>
+    <div id="adminStats"></div>
+    <div id="adminFilters"></div>
     <div id="adminBody"><div class="empty"><h3>Memuat booking…</h3></div></div>
   </div>`;
   if(!sb){
@@ -1501,7 +1508,33 @@ async function viewAdmin(){
       body.innerHTML = `<div class="empty"><h3>Gagal memuat booking</h3><p>${esc(error.message)}</p></div>`;
       return;
     }
-    const rows = (data || []).map(rowToBooking);
+    const allRows = (data || []).map(rowToBooking);
+    const today = new Date(); const todayISO = today.getFullYear() + "-" +
+      String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+    const statsEl = $("#adminStats");
+    if(statsEl) statsEl.innerHTML = `<div class="admin-stats">
+      <div class="admin-stat"><strong>${allRows.filter(b=>b.dateISO===todayISO && b.status!=="dibatalkan").length}</strong><span>Booking hari ini</span></div>
+      <div class="admin-stat"><strong>${allRows.filter(b=>b.status==="dikonfirmasi").length}</strong><span>Menunggu disiapkan</span></div>
+      <div class="admin-stat"><strong>${allRows.filter(b=>b.status==="disiapkan").length}</strong><span>Sedang disiapkan</span></div>
+      <div class="admin-stat"><strong>${rupiah(allRows.filter(b=>b.dateISO===todayISO && b.status!=="dibatalkan").reduce((a,b)=>a+(b.total||0),0))}</strong><span>Omzet hari ini</span></div>
+    </div>`;
+    const filtersEl = $("#adminFilters");
+    if(filtersEl && !filtersEl.innerHTML){
+      const tabs = [["semua","Semua"],["dikonfirmasi","Dikonfirmasi"],["disiapkan","Disiapkan"],
+        ["selesai","Selesai"],["dibatalkan","Dibatalkan"]];
+      filtersEl.innerHTML = `<div class="admin-filters">${tabs.map(t =>
+        `<button type="button" class="admin-filter${t[0]==="semua"?" active":""}" data-admin-filter="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+      filtersEl.querySelectorAll("[data-admin-filter]").forEach(btn =>
+        btn.addEventListener("click", () => {
+          window.__adminFilter = btn.dataset.adminFilter;
+          filtersEl.querySelectorAll(".admin-filter").forEach(x =>
+            x.classList.toggle("active", x === btn));
+          load();
+        }));
+    }
+    const activeFilter = window.__adminFilter || "semua";
+    const rows = activeFilter === "semua" ? allRows
+      : allRows.filter(b => b.status === activeFilter);
     if(!rows.length){
       body.innerHTML = `<div class="empty"><h3>Belum ada booking masuk</h3>
         <p>Booking baru dari customer akan muncul di sini secara otomatis.</p></div>`;
@@ -1806,6 +1839,7 @@ function router(){
     if(location.hash !== "#/masuk"){ location.hash = "#/masuk"; return; }
     viewMasuk(); return;
   }
+  document.body.classList.toggle("admin-mode", route === "admin");
   setNav(route);
   switch(route){
     case "beranda": viewBeranda(); break;
