@@ -133,6 +133,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem("cs_"+k, JSON.stringify(v)); }catch(e){} },
 };
 let user = store.get("user", null);               // {name,email,phone}
+let authChecked = false; // sesi Supabase sudah dicek atau belum
 let bookings = store.get("bookings", []);          // array booking
 let favorites = store.get("favorites", []);
 let draft = { shopId:"kohi", dateIdx:1, time:"15.00", guests:2, duration:2, area:"dalam", table:"A3",
@@ -191,9 +192,10 @@ async function sbUpdateBookingStatus(code, status){
   await sb.from("bookings").update({status}).eq("user_id", user.id).eq("code", code);
 }
 async function sbInitAuth(){
-  if(!sb) return;
+  if(!sb){ authChecked = true; router(); return; }
   const { data } = await sb.auth.getSession();
   user = sbUser(data && data.session ? data.session.user : null);
+  authChecked = true;
   store.set("user", user);
   if(user) await sbLoadBookings();
   syncAuth(); router();
@@ -203,6 +205,7 @@ async function sbInitAuth(){
     store.set("user", user);
     if(user) await sbLoadBookings(); else bookings = [];
     syncAuth();
+    if(event === "SIGNED_IN" || event === "SIGNED_OUT") router();
   });
 }
 
@@ -1141,6 +1144,7 @@ function viewProfil(){
     <nav class="profile-menu">
       ${menuItem("#/bantuan","？","Pusat bantuan","Pertanyaan yang sering ditanyakan")}
       ${menuItem("#/tentang","ℹ","Tentang CoffeeSpace","Kenali aplikasi ini lebih dekat")}
+      ${menuItem("#/admin","🧑‍🍳","Admin barista","Lihat booking yang masuk (khusus admin)")}
     </nav>
 
     <button type="button" id="logoutBtn" class="profile-logout">Keluar dari akun</button>
@@ -1461,6 +1465,86 @@ function viewNotifikasi(){
   </div>`;
   store.set("notifRead", items.map(n => n.id));
 }
+
+/* ---------- halaman admin/barista ---------- */
+let adminChannel = null;
+async function viewAdmin(){
+  if(!user){ viewBelumMasuk("Admin barista"); return; }
+  app.innerHTML = `<div class="wrap">
+    <a class="back" href="#/profil">← Profil saya</a>
+    <h1 class="page-title" style="margin-bottom:4px">Admin barista</h1>
+    <p class="muted" style="margin:0 0 20px">Booking yang masuk ke coffee shop, terbaru di atas.
+      Halaman ini memperbarui sendiri saat ada booking baru.</p>
+    <div id="adminBody"><div class="empty"><h3>Memuat booking…</h3></div></div>
+  </div>`;
+  if(!sb){
+    $("#adminBody").innerHTML = `<div class="empty"><h3>Database belum tersambung</h3>
+      <p>Halaman admin membutuhkan database Supabase.</p></div>`;
+    return;
+  }
+  const { data: adminRows } = await sb.from("admins").select("email").eq("email", user.email);
+  if(!adminRows || !adminRows.length){
+    $("#adminBody").innerHTML = `<div class="empty">
+      <div style="font-size:2.4rem;line-height:1">🔒</div>
+      <h3 style="margin-top:12px">Akun ini bukan admin</h3>
+      <p>Email <strong>${esc(user.email)}</strong> belum terdaftar sebagai admin/barista.
+      Daftarkan email ini di tabel <code>admins</code> Supabase, lalu muat ulang halaman ini.</p></div>`;
+    return;
+  }
+  const statusLabel = { dikonfirmasi:"Dikonfirmasi", disiapkan:"Disiapkan",
+    selesai:"Selesai", dibatalkan:"Dibatalkan" };
+  async function load(){
+    const { data, error } = await sb.from("bookings").select("*")
+      .order("created_at", { ascending:false }).limit(100);
+    const body = $("#adminBody"); if(!body) return;
+    if(error){
+      body.innerHTML = `<div class="empty"><h3>Gagal memuat booking</h3><p>${esc(error.message)}</p></div>`;
+      return;
+    }
+    const rows = (data || []).map(rowToBooking);
+    if(!rows.length){
+      body.innerHTML = `<div class="empty"><h3>Belum ada booking masuk</h3>
+        <p>Booking baru dari customer akan muncul di sini secara otomatis.</p></div>`;
+      return;
+    }
+    body.innerHTML = rows.map(b => {
+      const s = shopById(b.shopId);
+      const d = new Date(b.dateISO + "T00:00:00");
+      const next = b.status === "dikonfirmasi" ? ["disiapkan","☕ Mulai siapkan"]
+        : b.status === "disiapkan" ? ["selesai","✓ Tandai selesai"] : null;
+      return `<article class="panel" style="margin-bottom:16px">
+        <div class="card-title-row">
+          <h3>${esc(b.name || "Customer")} · Meja ${esc(b.table)}</h3>
+          <span class="badge${b.status==="dibatalkan"?" full":""}">${statusLabel[b.status] || esc(b.status)}</span>
+        </div>
+        <p class="muted small" style="margin:4px 0">${esc(b.code)} · ${esc(s.name)}${b.phone ? " · 📱 " + esc(b.phone) : ""}</p>
+        <p style="margin:2px 0">🗓 ${fmtLong(d)} &nbsp;·&nbsp; 🕒 ${esc(b.time)}–${endTime(b.time,b.duration)} &nbsp;·&nbsp; 👥 ${b.guests} orang</p>
+        <p style="margin:2px 0">👀 ${esc(b.viewTitle || viewOf(b.table).title)}</p>
+        ${b.paymentMethod ? `<p style="margin:2px 0">💳 ${esc(b.paymentMethod)} · <strong>${esc(b.paymentStatus||"")}</strong> · Total ${rupiah(b.total||0)}</p>` : ""}
+        <div style="margin-top:12px"><strong class="small">🍽 Pesanan</strong>${itemsListHtml(b.items)}
+          ${b.orderNote ? `<p class="muted small" style="margin:6px 0">Catatan: ${esc(b.orderNote)}</p>` : ""}</div>
+        ${next ? `<button class="btn btn-primary btn-sm" style="margin-top:14px" type="button"
+            data-admin-status="${next[0]}" data-code="${esc(b.code)}">${next[1]}</button>` : ""}
+      </article>`;
+    }).join("");
+    body.querySelectorAll("[data-admin-status]").forEach(btn =>
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        const { error } = await sb.from("bookings")
+          .update({ status: btn.dataset.adminStatus }).eq("code", btn.dataset.code);
+        if(error){ toast("Gagal mengubah status: " + error.message); btn.disabled = false; return; }
+        toast("Status booking diperbarui ✅"); load();
+      }));
+  }
+  await load();
+  if(adminChannel) sb.removeChannel(adminChannel);
+  adminChannel = sb.channel("admin-bookings")
+    .on("postgres_changes", { event:"*", schema:"public", table:"bookings" }, () => {
+      if(location.hash.startsWith("#/admin")){ toast("Ada perubahan booking 🔔"); load(); }
+    })
+    .subscribe();
+}
+
 function viewPeta(id){
   const s = shopById(id || "kohi");
   app.innerHTML = `<div class="wrap">
@@ -1700,8 +1784,25 @@ function router(){
   /* Wajib masuk dulu sebelum membuka beranda dan halaman lainnya.
      Hanya halaman masuk/daftar/reset yang boleh dibuka tanpa akun. */
   const WAJIB_MASUK = !["masuk","daftar","daftar-berhasil","reset","reset-baru"].includes(route);
+  /* Tautan dari email (konfirmasi/reset) membawa token di hash — jangan
+     dialihkan ke Masuk sebelum Supabase selesai membaca sesinya. */
+  const callbackEmail = /access_token=|refresh_token=|type=(signup|recovery|magiclink)/.test(location.hash);
+  if(callbackEmail && !user && !authChecked){
+    app.innerHTML = `<div class="narrow"><p class="muted" style="text-align:center;padding:48px 0">Memverifikasi akunmu…</p></div>`;
+    return;
+  }
+  if(callbackEmail && user && !/type=recovery/.test(location.hash)){
+    location.hash = "#/beranda"; return;
+  }
+  /* Sudah masuk tapi membuka Masuk/Daftar (mis. setelah klik tautan
+     konfirmasi email): langsung ke tujuan semula atau Beranda. */
+  if(user && ["masuk","daftar"].includes(route)){
+    const next = store.get("afterLogin", null); store.set("afterLogin", null);
+    location.hash = (next && next.startsWith("#/") && !/access_token|refresh_token/.test(next)) ? next : "#/beranda";
+    return;
+  }
   if(WAJIB_MASUK && !user){
-    if(route !== "beranda") store.set("afterLogin", location.hash);
+    if(route !== "beranda" && !callbackEmail) store.set("afterLogin", location.hash);
     if(location.hash !== "#/masuk"){ location.hash = "#/masuk"; return; }
     viewMasuk(); return;
   }
@@ -1721,6 +1822,7 @@ function router(){
     case "riwayat": viewRiwayat(); break;
     case "profil": viewProfil(); break;
     case "notifikasi": viewNotifikasi(); break;
+    case "admin": viewAdmin(); break;
     case "data-pribadi": viewDataPribadi(); break;
     case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;
