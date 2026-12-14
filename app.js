@@ -1253,9 +1253,14 @@ function viewDataPribadi(){
 
 function viewGantiSandi(){
   if(!user){ viewBelumMasuk("Ganti kata sandi"); return; }
-  app.innerHTML = `<div class="narrow">
-    <a class="back" href="#/data-pribadi">← Data pribadi</a>
-    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:8px">Ganti kata sandi</h1>
+  const sebagaiAdmin = store.get("isAdmin", null) === user.email;
+  app.innerHTML = `<div class="${sebagaiAdmin ? "admin-shell" : "narrow"}"${sebagaiAdmin ? ' style="max-width:640px"' : ""}>
+    ${sebagaiAdmin ? `<header class="admin-topbar" style="margin-bottom:18px">
+      <div class="admin-logo">🧑‍🍳</div>
+      <div><h1>CoffeeSpace Admin</h1><p>Panel barista · ${esc(user.email)}</p></div>
+      <a class="admin-exit" href="#/admin-pengaturan">← Pengaturan</a>
+    </header>` : `<a class="back" href="#/data-pribadi">← Data pribadi</a>`}
+    <h1 style="font-size:1.9rem;letter-spacing:-.02em;margin-bottom:8px${sebagaiAdmin ? ";color:#fff" : ""}">Ganti kata sandi</h1>
     <p class="muted" style="margin:0 0 20px">Demi keamanan, kami kirim kode OTP ke email
       <strong>${esc(user.email)}</strong>. Masukkan kode itu untuk membuat kata sandi baru.</p>
     <div class="panel">
@@ -1317,7 +1322,7 @@ function viewGantiSandi(){
       return;
     }
     toast("Kata sandi berhasil diganti 🔐");
-    location.hash = "#/data-pribadi";
+    location.hash = store.get("isAdmin", null) === user.email ? "#/admin-pengaturan" : "#/data-pribadi";
   });
 }
 
@@ -2012,7 +2017,7 @@ function router(){
      route !== "admin" && route !== "admin-pengaturan" && route !== "ganti-sandi" && route !== "reset-baru"){
     if(location.hash !== "#/admin"){ location.hash = "#/admin"; return; }
   }
-  document.body.classList.toggle("admin-mode", route === "admin" || route === "admin-pengaturan");
+  document.body.classList.toggle("admin-mode", route === "admin" || route === "admin-pengaturan" || (route === "ganti-sandi" && user && store.get("isAdmin", null) === user.email));
   setNav(route);
   switch(route){
     case "beranda": viewBeranda(); break;
