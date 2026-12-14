@@ -34,9 +34,8 @@ begin
 exception when duplicate_object then null;
 end $$;
 
--- GANTI email di bawah ini dengan email akun admin/barista kamu:
-insert into public.admins (email) values ('EMAIL_ADMIN_KAMU')
-on conflict (email) do nothing;
+-- Email admin tidak perlu dimasukkan manual:
+-- karyawan mendaftar sendiri di website memakai kode undangan di bawah.
 
 -- ===== Kode undangan admin coffee shop =====
 create table if not exists public.invite_codes (
