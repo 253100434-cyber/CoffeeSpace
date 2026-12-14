@@ -26,6 +26,14 @@ create policy "admin mengubah semua booking"
   using (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'))
   with check (exists (select 1 from public.admins a where a.email = auth.jwt()->>'email'));
 
+
+-- Nyalakan pembaruan real-time untuk tabel booking (halaman admin).
+do $$
+begin
+  alter publication supabase_realtime add table public.bookings;
+exception when duplicate_object then null;
+end $$;
+
 -- GANTI email di bawah ini dengan email akun admin/barista kamu:
 insert into public.admins (email) values ('EMAIL_ADMIN_KAMU')
 on conflict (email) do nothing;
