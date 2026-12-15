@@ -669,3 +669,12 @@ body.has-admin-nav{padding-bottom:104px}
 @media (min-width:861px){.admin-bottomnav{left:50%;right:auto;transform:translateX(-50%);width:460px}}
 /* Menu atas admin disembunyikan, navigasi cukup di bawah */
 .admin-topbar .admin-exit{display:none!important}
+
+/* ===== Rapikan tombol & baris Menu & meja panel barista ===== */
+.admin-shell .btn{white-space:nowrap;flex-shrink:0}
+.admin-shell .btn-ghost{background:transparent;color:#e8dccf;border:1px solid rgba(255,255,255,.28)}
+.admin-shell .btn-primary{background:linear-gradient(145deg,#a97c52,#7a563d);color:#fff;border:1px solid transparent}
+.admin-shell .panel h3{margin-top:0}
+@media (max-width:560px){
+  .admin-shell .btn-sm{padding:8px 12px;font-size:.82rem}
+}
