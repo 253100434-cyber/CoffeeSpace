@@ -678,3 +678,6 @@ body.has-admin-nav{padding-bottom:104px}
 @media (max-width:560px){
   .admin-shell .btn-sm{padding:8px 12px;font-size:.82rem}
 }
+
+/* Label menu bawah admin satu baris, tidak miring/patah */
+.admin-bottomnav a,.admin-bottomnav button{white-space:nowrap;font-size:.68rem}
