@@ -637,3 +637,15 @@ body.dark .footer{color:var(--muted)}
   .admin-shell .panel{padding:18px 16px}
   .admin-shell .card-title-row h3{font-size:1.05rem}
 }
+
+/* ===== Navigasi bawah panel admin ===== */
+.admin-bottomnav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;
+  background:rgba(42,33,26,.96);border:1px solid #4a3a2d;border-radius:22px;
+  box-shadow:0 16px 40px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
+.admin-bottomnav a,.admin-bottomnav button{display:grid;place-items:center;gap:2px;padding:8px 2px;border:0;
+  background:none;border-radius:15px;color:#cbb9a4;font:inherit;font-size:.72rem;font-weight:600;cursor:pointer}
+.admin-bottomnav a span,.admin-bottomnav button span{font-size:1.15rem;line-height:1}
+.admin-bottomnav a.active{background:#63432f;color:#fff}
+body.has-admin-nav{padding-bottom:104px}
+@media (min-width:861px){.admin-bottomnav{left:50%;right:auto;transform:translateX(-50%);width:460px}}

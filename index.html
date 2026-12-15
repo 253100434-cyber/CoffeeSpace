@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=46">
+<link rel="stylesheet" href="styles.css?v=47">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
 </head>
 <body>
@@ -73,6 +73,45 @@
     });
   });
   apply();
+})();
+</script>
+<script>
+(function(){
+  function render(){
+    var hash = location.hash || "";
+    var isAdmin = hash.indexOf("#/admin") === 0;
+    var nav = document.getElementById("adminBottomNav");
+    if(!isAdmin){
+      if(nav) nav.remove();
+      document.body.classList.remove("has-admin-nav");
+      return;
+    }
+    if(!nav){
+      nav = document.createElement("nav");
+      nav.id = "adminBottomNav";
+      nav.className = "admin-bottomnav";
+      nav.innerHTML =
+        '<a href="#/admin" data-route="#/admin"><span>🏠</span>Beranda</a>' +
+        '<a href="#/admin-kelola" data-route="#/admin-kelola"><span>🍽</span>Menu &amp; meja</a>' +
+        '<a href="#/admin-pengaturan" data-route="#/admin-pengaturan"><span>⚙️</span>Pengaturan</a>' +
+        '<button type="button" id="adminNavLogout"><span>🚪</span>Keluar</button>';
+      document.body.appendChild(nav);
+      nav.querySelector("#adminNavLogout").addEventListener("click", function(){
+        var btns = document.querySelectorAll("button, a");
+        for(var i=0;i<btns.length;i++){
+          if(/keluar akun/i.test(btns[i].textContent || "")){ btns[i].click(); return; }
+        }
+        location.hash = "#/admin-pengaturan";
+      });
+    }
+    document.body.classList.add("has-admin-nav");
+    nav.querySelectorAll("a[data-route]").forEach(function(a){
+      a.classList.toggle("active", a.getAttribute("data-route") === hash);
+    });
+  }
+  window.addEventListener("hashchange", render);
+  document.addEventListener("DOMContentLoaded", render);
+  render();
 })();
 </script>
 </body>
