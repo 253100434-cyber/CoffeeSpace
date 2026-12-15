@@ -658,7 +658,7 @@ body.dark .btn-primary:disabled{background:#5a4636;color:#d8c9b8}
 
 /* ===== Navigasi bawah panel admin ===== */
 .admin-bottomnav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;
   background:rgba(42,33,26,.96);border:1px solid #4a3a2d;border-radius:22px;
   box-shadow:0 16px 40px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
 .admin-bottomnav a,.admin-bottomnav button{display:grid;place-items:center;gap:2px;padding:8px 2px;border:0;
