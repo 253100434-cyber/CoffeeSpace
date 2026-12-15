@@ -1598,7 +1598,7 @@ async function viewAdmin(){
       <div class="admin-stat"><strong>${allRows.filter(b=>b.dateISO===todayISO && b.status!=="dibatalkan").length}</strong><span>Booking hari ini</span></div>
       <div class="admin-stat"><strong>${allRows.filter(b=>b.status==="dikonfirmasi").length}</strong><span>Menunggu disiapkan</span></div>
       <div class="admin-stat"><strong>${allRows.filter(b=>b.status==="disiapkan").length}</strong><span>Sedang disiapkan</span></div>
-      <div class="admin-stat"><strong>${rupiah(allRows.filter(b=>b.dateISO===todayISO && b.status!=="dibatalkan").reduce((a,b)=>a+(b.total||0),0))}</strong><span>Omzet hari ini</span></div>
+      <div class="admin-stat"><strong>${rupiah(allRows.filter(b=>b.status==="selesai").reduce((a,b)=>a+(b.total||0),0))}</strong><span>Penghasilan selesai</span></div>
     </div>`;
     const filtersEl = $("#adminFilters");
     if(filtersEl && !filtersEl.innerHTML){
