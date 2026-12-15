@@ -638,3 +638,20 @@ body.dark .footer{color:var(--muted)}
   .admin-shell .card-title-row h3{font-size:1.05rem}
 }
 
+
+/* ===== Mode gelap: rapikan permukaan yang masih putih ===== */
+body.dark .auth-form .field input,body.dark .role-pick label{
+  background:#241b14;color:var(--ink);border-color:var(--border)}
+body.dark .role-pick label:has(input:checked){background:var(--soft)}
+body.dark .floor{background:linear-gradient(180deg,#2a211a,#241b14)}
+body.dark .badge.full{background:#3d2a24;color:#e0a894}
+body.dark .error{background:#3d2420;color:#f0b8a8}
+body.dark .btn-danger{background:#35231f;border-color:#5a3a32}
+body.dark .gallery-btn{background:rgba(42,33,26,.92)}
+body.dark .gallery-btn:hover{background:var(--soft)}
+body.dark .fav-btn.on{background:#3d2420}
+body.dark .pay-option.active .pay-icon,body.dark .filter-toggle .pm-icon{background:var(--surface)}
+body.dark .switch{background:#4a3a2e}
+body.dark .ticket{border-color:#5a4636}
+body.dark #toast{background:#f3ece3;color:#30251e}
+body.dark .btn-primary:disabled{background:#5a4636;color:#d8c9b8}
