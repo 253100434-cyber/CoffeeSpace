@@ -1674,6 +1674,87 @@ async function viewAdmin(){
 }
 
 
+/* Halaman Laporan panel barista: omzet, barang keluar, rincian pembayaran. */
+async function viewAdminLaporan(){
+  if(!user){ location.hash = "#/admin"; return; }
+  const shopId = store.get("adminShopId", null);
+  const shop = shopId ? shopById(shopId) : null;
+  app.innerHTML = `<div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-logo">🧑‍🍳</div>
+      <div><h1>CoffeeSpace Admin</h1><p>Panel barista${shop ? " · " + esc(shop.name) : ""}</p></div>
+      <span class="admin-live"><i></i> Live</span>
+    </header>
+    <h2 style="color:#fff;margin:22px 0 4px">📊 Laporan</h2>
+    <p class="muted" style="margin:0 0 16px">Omzet dan barang yang keluar dari pesanan selesai.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="laporanRange">
+      <button type="button" class="admin-filter active" data-range="hari">Hari ini</button>
+      <button type="button" class="admin-filter" data-range="kemarin">Kemarin</button>
+      <button type="button" class="admin-filter" data-range="7hari">7 hari</button>
+      <button type="button" class="admin-filter" data-range="30hari">30 hari</button>
+      <input type="date" id="laporanDate" style="background:#2a211a;color:#f3ece3;border:1px solid #4a3a2d;border-radius:999px;padding:8px 14px;font:inherit">
+    </div>
+    <div id="laporanBody"><div class="empty"><h3>Memuat laporan…</h3></div></div>
+  </div>`;
+  const { data, error } = await sb.from("bookings").select("*").order("created_at",{ascending:false});
+  const body = $("#laporanBody");
+  if(error){ body.innerHTML = `<div class="empty"><h3>Gagal memuat laporan</h3><p>${esc(error.message)}</p></div>`; return; }
+  const rows = (data || []).map(rowToBooking).filter(b => b.status === "selesai");
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function render(range, picked){
+    const now = new Date(); let from, to = iso(now), label = "Hari ini";
+    if(range === "kemarin"){ const y = new Date(now); y.setDate(y.getDate()-1); from = to = iso(y); label = "Kemarin"; }
+    else if(range === "7hari"){ const y = new Date(now); y.setDate(y.getDate()-6); from = iso(y); label = "7 hari terakhir"; }
+    else if(range === "30hari"){ const y = new Date(now); y.setDate(y.getDate()-29); from = iso(y); label = "30 hari terakhir"; }
+    else if(range === "tanggal"){ from = to = picked; label = fmtLong(new Date(picked+"T00:00:00")); }
+    else from = to;
+    const sel = rows.filter(b => b.dateISO >= from && b.dateISO <= to);
+    const omzet = sel.reduce((a,b)=>a+(b.total||0),0);
+    const items = {};
+    sel.forEach(b => (b.items||[]).forEach(it => {
+      const name = it.name || it.nama || "Menu";
+      const qty = it.qty || it.jumlah || 1;
+      const price = it.price || it.harga || 0;
+      if(!items[name]) items[name] = {qty:0,total:0};
+      items[name].qty += qty; items[name].total += qty*price;
+    }));
+    const itemRows = Object.entries(items).sort((a,b)=>b[1].qty-a[1].qty);
+    const pays = {};
+    sel.forEach(b => { const m = b.paymentMethod || "Lainnya"; pays[m] = (pays[m]||0) + (b.total||0); });
+    body.innerHTML = `
+      <div class="admin-stats">
+        <div class="admin-stat"><strong>${rupiah(omzet)}</strong><span>Omzet ${esc(label.toLowerCase())}</span></div>
+        <div class="admin-stat"><strong>${sel.length}</strong><span>Pesanan selesai</span></div>
+        <div class="admin-stat"><strong>${itemRows.reduce((a,x)=>a+x[1].qty,0)}</strong><span>Item terjual</span></div>
+        <div class="admin-stat"><strong>${sel.length ? rupiah(Math.round(omzet/sel.length)) : "Rp0"}</strong><span>Rata-rata per pesanan</span></div>
+      </div>
+      <section class="panel" style="margin-top:16px">
+        <h3 style="color:#fff;margin:0 0 6px">🍽 Barang yang keluar</h3>
+        ${itemRows.length ? itemRows.map(([name,v]) =>
+          `<div class="summary-row"><span>${esc(name)} × ${v.qty}</span><strong>${rupiah(v.total)}</strong></div>`).join("")
+          : `<p class="muted">Belum ada menu terjual pada periode ini.</p>`}
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h3 style="color:#fff;margin:0 0 6px">💳 Rincian pembayaran</h3>
+        ${Object.keys(pays).length ? Object.entries(pays).sort((a,b)=>b[1]-a[1]).map(([m,v]) =>
+          `<div class="summary-row"><span>${esc(m)}</span><strong>${rupiah(v)}</strong></div>`).join("")
+          : `<p class="muted">Belum ada pembayaran pada periode ini.</p>`}
+      </section>
+      <p class="muted small" style="margin-top:14px">Dihitung dari booking website yang sudah ditandai Selesai, berdasarkan tanggal kedatangan. Penjualan kasir di luar website tidak ikut tercatat.</p>`;
+  }
+  render("hari");
+  $("#laporanRange").querySelectorAll("[data-range]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      $("#laporanRange").querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",x===btn));
+      render(btn.dataset.range);
+    }));
+  $("#laporanDate").addEventListener("change", e => {
+    if(!e.target.value) return;
+    $("#laporanRange").querySelectorAll("[data-range]").forEach(x=>x.classList.remove("active"));
+    render("tanggal", e.target.value);
+  });
+}
+
 async function viewAdminPengaturan(){
   if(!user){ location.hash = "#/admin"; return; }
   app.innerHTML = `<div class="admin-shell">
@@ -2109,7 +2190,7 @@ function router(){
   }
   /* KHUSUS_BARISTA: akun admin tidak bisa membuka halaman customer. */
   if(user && store.get("isAdmin", null) === user.email &&
-     route !== "admin" && route !== "admin-pengaturan" && route !== "admin-kelola" && route !== "ganti-sandi" && route !== "reset-baru"){
+     route !== "admin" && route !== "admin-pengaturan" && route !== "admin-kelola" && route !== "admin-laporan" && route !== "ganti-sandi" && route !== "reset-baru"){
     if(location.hash !== "#/admin"){ location.hash = "#/admin"; return; }
   }
   document.body.classList.toggle("admin-mode", route.startsWith("admin") || (route === "ganti-sandi" && user && store.get("isAdmin", null) === user.email));
@@ -2132,6 +2213,7 @@ function router(){
     case "admin": viewAdmin(); break;
     case "admin-pengaturan": viewAdminPengaturan(); break;
     case "admin-kelola": viewAdminKelola(); break;
+    case "admin-laporan": viewAdminLaporan(); break;
     case "data-pribadi": viewDataPribadi(); break;
     case "ganti-sandi": viewGantiSandi(); break;
     case "favorit": viewFavorit(); break;
