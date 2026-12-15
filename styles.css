@@ -623,3 +623,17 @@ body.dark input,body.dark select,body.dark textarea{
 body.dark .searchbar{background:var(--surface)}
 body.dark .bottomnav{background:rgba(36,27,20,.95)}
 body.dark .footer{color:var(--muted)}
+
+/* ===== Rapikan kartu detail orderan panel barista ===== */
+.admin-shell .panel{padding:20px;line-height:1.55}
+.admin-shell .panel p{margin:6px 0!important}
+.admin-shell .card-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.admin-shell .card-title-row h3{margin:0;font-size:1.15rem;line-height:1.35}
+.admin-shell .card-title-row .badge{flex-shrink:0;margin-top:2px}
+.admin-shell .summary-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0}
+.admin-shell .summary-row span{min-width:0}
+.admin-shell .summary-row strong{flex-shrink:0;white-space:nowrap}
+@media (max-width:560px){
+  .admin-shell .panel{padding:18px 16px}
+  .admin-shell .card-title-row h3{font-size:1.05rem}
+}
