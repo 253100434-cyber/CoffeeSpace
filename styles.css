@@ -602,3 +602,24 @@ body{background:
   .hero{padding:26px 0 6px}
   .card:hover,.list-row:hover{transform:none}
 }
+
+/* ===== Mode gelap / terang ===== */
+#themeToggle{font-size:1.05rem;line-height:1}
+body.dark{
+  --bg:#1d1712; --surface:#2a211a; --ink:#f3ece3; --muted:#c4b4a3;
+  --brown:#c99b72; --brown-dark:#e0b98f; --border:#44362b; --soft:#352a21;
+  --soft2:#3e3127; --green:#9fc7a8; --green-soft:#2c3a2e; --terra:#e0a894;
+  --shadow:0 12px 30px rgba(0,0,0,.35);
+  background:radial-gradient(900px 420px at 85% -80px, rgba(160,110,70,.25), transparent 60%),
+    linear-gradient(180deg,#241b14 0%,#1d1712 320px);
+}
+body.dark .topbar{background:rgba(29,23,18,.88)}
+body.dark .eyebrow,body.dark .chip,body.dark .card,body.dark .panel,
+body.dark .list-row,body.dark .empty,body.dark .icon-btn{background:var(--surface)}
+body.dark .btn-primary{background:linear-gradient(145deg,#a97c52,#7a563d);color:#fff}
+body.dark .chip.active{background:linear-gradient(145deg,#a97c52,#7a563d);color:#fff}
+body.dark input,body.dark select,body.dark textarea{
+  background:#241b14;color:var(--ink);border-color:var(--border)}
+body.dark .searchbar{background:var(--surface)}
+body.dark .bottomnav{background:rgba(36,27,20,.95)}
+body.dark .footer{color:var(--muted)}
