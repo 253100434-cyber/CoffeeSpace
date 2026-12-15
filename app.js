@@ -1582,12 +1582,21 @@ async function viewAdmin(){
   }
   const statusLabel = { dikonfirmasi:"Dikonfirmasi", disiapkan:"Disiapkan",
     selesai:"Selesai", dibatalkan:"Dibatalkan" };
-  async function load(){
-    const { data, error } = await sb.from("bookings").select("*")
-      .order("created_at", { ascending:false }).limit(100);
+  async function load(attempt){
+    attempt = attempt || 0;
+    let data, error;
+    try{
+      ({ data, error } = await sb.from("bookings").select("*")
+        .order("created_at", { ascending:false }).limit(100));
+    }catch(e){ error = e; }
     const body = $("#adminBody"); if(!body) return;
     if(error){
-      body.innerHTML = `<div class="empty"><h3>Gagal memuat booking</h3><p>${esc(error.message)}</p></div>`;
+      if(attempt < 2){
+        body.innerHTML = `<div class="empty"><h3>Memuat booking…</h3><p>Koneksi ke database sempat terputus, mencoba lagi.</p></div>`;
+        setTimeout(() => { if(location.hash.startsWith("#/admin")) load(attempt + 1); }, 1500);
+        return;
+      }
+      body.innerHTML = `<div class="empty"><h3>Gagal memuat booking</h3><p>Koneksi ke database bermasalah. Periksa internet lalu muat ulang halaman.</p></div>`;
       return;
     }
     const allRows = (data || []).map(rowToBooking);
