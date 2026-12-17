@@ -8,7 +8,7 @@ const SHOPS = [
     shortAddress:"Jl. Bantul No. 8", cats:["kerja","tenang"], facilities:["Wi-Fi","Stopkontak","AC","Bebas rokok","Area parkir"],
     tagline:"Sudut tenang di tengah kota",
     desc:"Cahaya hangat, kopi pilihan, dan ruang untuk jeda. Cocok untuk bekerja atau berbagi cerita.",
-    menu:[["Kopi Susu Kohi","Espresso, susu segar, gula aren",18000],["Americano","Double shot arabika Bantul",15000],["Matcha Latte","Matcha premium & susu oat",22000],["Croissant Butter","Dipanggang segar tiap pagi",20000],["Nasi Ayam Sambal Matah","Menu makan siang favorit",28000]] },
+    menu:[["Kopi Susu Gula Aren","Espresso, susu segar, gula aren",18000],["Americano","Double shot arabika pilihan",15000],["Cappuccino","Foam susu tebal, taburan cokelat",20000],["Kopi Tubruk Robusta","Sangrai sendiri, pekat & mantap",12000],["Matcha Latte","Matcha premium & susu oat",22000],["Es Teh Leci","Manis ringan menyegarkan",16000],["Cokelat Klasik","Cokelat Belgia & susu segar",20000],["Nasi Ayam Sambal Matah","Menu makan siang favorit",28000],["Indomie Nyemek","Klasik teman nongkrong",17000],["Soto Ayam Kampung","Kuah gurih, sambal terpisah",18000],["Croissant Butter","Dipanggang segar tiap pagi",20000],["Pisang Goreng Keju","Renyah, manis, gurih",15000],["Banana Bread","Panggang rumahan, lembut",21000]] },
   { id:"28coffee", name:"28 Coffee Bantul", area:"Kasihan", dist:1.8, rating:4.8, reviews:96,
     img:window.SHOP_IMAGES.shop2, tablesLeft:0, open:"09.00–23.00", address:"Jl. Bantul Km. 5, Kasihan, Kabupaten Bantul, DI Yogyakarta",
     shortAddress:"Jl. Bantul Km. 5", cats:["terbuka","kerja"], facilities:["Wi-Fi","Area terbuka","Area parkir"],
